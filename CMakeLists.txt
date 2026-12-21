@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(TWD_DLX_III VERSION 1.0.5 LANGUAGES C CXX)
+project(TWD_DLX_III VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -88,9 +88,19 @@ juce_add_plugin(TWD_DLX_III
     IS_MIDI_EFFECT              FALSE
     COPY_PLUGIN_AFTER_BUILD     FALSE)
 
-target_sources(TWD_DLX_III PRIVATE
+# plugin sources (shared with the test / tool targets below)
+set(TWD_PLUGIN_SOURCES
     Source/PluginProcessor.cpp
-    Source/PluginProcessor.h)
+    Source/PluginProcessor.h
+    Source/PluginEditor.cpp
+    Source/PluginEditor.h
+    Source/PluginInfo.h
+    Source/Gui/Theme.h
+    Source/Gui/LookAndFeel.h
+    Source/Gui/Widgets.cpp
+    Source/Gui/Widgets.h)
+
+target_sources(TWD_DLX_III PRIVATE ${TWD_PLUGIN_SOURCES})
 
 target_compile_definitions(TWD_DLX_III PUBLIC
     JUCE_WEB_BROWSER=0
@@ -108,21 +118,24 @@ target_link_libraries(TWD_DLX_III
         juce::juce_recommended_warning_flags)
 
 #------------------------------------------------------------------------------
-# Headless test of the plugin wrapper (layouts, mono/stereo, state)
+# Headless tests of the plugin (layouts, mono/stereo, state, presets, GUI controls) and a tool that
+# renders the GUI into PNG files
 #------------------------------------------------------------------------------
 if(TWD_BUILD_TESTS)
-    juce_add_console_app(TWD_processor_test PRODUCT_NAME "processor_test")
-    target_sources(TWD_processor_test PRIVATE
-        tests/processor_test.cpp
-        Source/PluginProcessor.cpp)
-    target_include_directories(TWD_processor_test PRIVATE Source)
-    target_compile_definitions(TWD_processor_test PRIVATE
-        JUCE_WEB_BROWSER=0
-        JUCE_USE_CURL=0
-        JucePlugin_Name="TWD_DLX_III")
-    target_link_libraries(TWD_processor_test PRIVATE
-        twd_dsp
-        juce::juce_audio_utils
-        juce::juce_recommended_config_flags)
+    foreach(tool TWD_processor_test TWD_gui_render)
+        juce_add_console_app(${tool} PRODUCT_NAME "${tool}")
+        target_include_directories(${tool} PRIVATE Source)
+        target_compile_definitions(${tool} PRIVATE
+            JUCE_WEB_BROWSER=0
+            JUCE_USE_CURL=0
+            JucePlugin_Name="TWD_DLX_III")
+        target_link_libraries(${tool} PRIVATE
+            twd_dsp
+            juce::juce_audio_utils
+            juce::juce_recommended_config_flags)
+    endforeach()
+
+    target_sources(TWD_processor_test PRIVATE tests/processor_test.cpp ${TWD_PLUGIN_SOURCES})
+    target_sources(TWD_gui_render     PRIVATE tools/render_gui.cpp     ${TWD_PLUGIN_SOURCES})
     add_test(NAME processor_test COMMAND TWD_processor_test)
 endif()

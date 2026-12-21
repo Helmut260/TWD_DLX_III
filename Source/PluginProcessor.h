@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "dsp/TwdDlx.h"
+#include "PluginInfo.h"
 
 //==============================================================================
 /** TWD DLX III - Fender Tweed Deluxe 5e3 + variants (port of the JSFX by Helmut Keller Audio)
@@ -44,6 +45,15 @@ public:
     //==========================================================================
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
+
+    //==========================================================================
+    // Presets: XML files (extension .twdpreset) with the parameter state. The name of the loaded / saved
+    // preset is kept in the state (property "presetName"), so it is restored with the project.
+    static constexpr const char* presetExtension = ".twdpreset";
+    static juce::File getPresetDirectory();             // created on demand
+    bool savePreset (const juce::File& file);
+    bool loadPreset (const juce::File& file);
+    juce::String getPresetName() const;
 
     //==========================================================================
     juce::AudioProcessorValueTreeState apvts;

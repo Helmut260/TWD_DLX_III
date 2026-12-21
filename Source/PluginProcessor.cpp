@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "PluginEditor.h"
 
 namespace
 {
@@ -209,8 +210,53 @@ void TwdDlxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
 //==============================================================================
 juce::AudioProcessorEditor* TwdDlxAudioProcessor::createEditor()
 {
-    // generic editor for now; a custom editor with a preset browser can replace it later
-    return new juce::GenericAudioProcessorEditor (*this);
+    return new TwdDlxEditor (*this);
+}
+
+//==============================================================================
+juce::File TwdDlxAudioProcessor::getPresetDirectory()
+{
+    auto dir = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
+                   .getChildFile ("Helmut Keller Audio")
+                   .getChildFile ("TWD DLX III")
+                   .getChildFile ("Presets");
+    dir.createDirectory();
+    return dir;
+}
+
+juce::String TwdDlxAudioProcessor::getPresetName() const
+{
+    return apvts.state.getProperty ("presetName", "Default").toString();
+}
+
+bool TwdDlxAudioProcessor::savePreset (const juce::File& file)
+{
+    apvts.state.setProperty ("presetName", file.getFileNameWithoutExtension(), nullptr);
+
+    auto state = apvts.copyState();
+    state.removeProperty ("uiWidth", nullptr);          // window size is not part of a preset
+
+    if (auto xml = state.createXml())
+        return xml->writeTo (file);
+
+    return false;
+}
+
+bool TwdDlxAudioProcessor::loadPreset (const juce::File& file)
+{
+    auto xml = juce::XmlDocument::parse (file);
+
+    if (xml == nullptr || ! xml->hasTagName (apvts.state.getType()))
+        return false;
+
+    auto tree = juce::ValueTree::fromXml (*xml);
+    tree.setProperty ("presetName", file.getFileNameWithoutExtension(), nullptr);
+
+    if (apvts.state.hasProperty ("uiWidth"))             // keep the window size
+        tree.setProperty ("uiWidth", apvts.state.getProperty ("uiWidth"), nullptr);
+
+    apvts.replaceState (tree);
+    return true;
 }
 
 //==============================================================================

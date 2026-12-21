@@ -1,5 +1,5 @@
 // Headless test of the JUCE wrapper: layouts, mono/stereo processing, state save/restore.
-#include "PluginProcessor.h"
+#include "PluginEditor.h"
 #include <cstdio>
 
 static int failures = 0;
@@ -10,6 +10,155 @@ static void fillSine (juce::AudioBuffer<float>& b, int offset, float amp)
     for (int ch = 0; ch < b.getNumChannels(); ++ch)
         for (int i = 0; i < b.getNumSamples(); ++i)
             b.setSample (ch, i, amp * std::sin (0.0285f * (float) (offset + i)));
+}
+
+
+static juce::MouseEvent makeEvent (juce::Component& c, juce::Point<float> pos, int clicks = 1,
+                                   juce::Point<float> downPos = {}, bool dragged = false,
+                                   juce::ModifierKeys mods = {})
+{
+    const auto now = juce::Time::getCurrentTime();
+    if (downPos == juce::Point<float>())  downPos = pos;
+    return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), pos, mods,
+                             juce::MouseInputSource::defaultPressure, juce::MouseInputSource::defaultOrientation,
+                             juce::MouseInputSource::defaultRotation, juce::MouseInputSource::defaultTiltX,
+                             juce::MouseInputSource::defaultTiltY, &c, &c, now, downPos, now, clicks, dragged);
+}
+
+static float paramValue (TwdDlxAudioProcessor& proc, const char* id)
+{
+    auto* p = proc.apvts.getParameter (id);
+    return p->convertFrom0to1 (p->getValue());
+}
+
+static void setParam (TwdDlxAudioProcessor& proc, const char* id, float value)
+{
+    auto* p = proc.apvts.getParameter (id);
+    p->setValueNotifyingHost (p->convertTo0to1 (value));
+}
+
+static bool near (float a, float b) { return std::abs (a - b) < 1e-4f; }
+
+static void testGui (TwdDlxAudioProcessor& proc)
+{
+    using IDs = TwdDlxAudioProcessor::IDs;
+
+    std::unique_ptr<juce::AudioProcessorEditor> base (proc.createEditor());
+    auto* ed = dynamic_cast<TwdDlxEditor*> (base.get());
+    CHECK (ed != nullptr, "createEditor() did not return a TwdDlxEditor");
+    if (ed == nullptr) return;
+
+    CHECK (ed->getWidth() == 900 && ed->getHeight() == 400, "unexpected editor size %d x %d", ed->getWidth(), ed->getHeight());
+
+    // every parameter has a control
+    for (auto* p : proc.getParameters())
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
+            CHECK (ed->findControl (rp->paramID) != nullptr, "no control for parameter %s", rp->paramID.toRawUTF8());
+
+    // pages
+    ed->showPage (1);  CHECK (ed->getCurrentPage() == 1, "page switch to Options failed");
+    ed->showPage (0);  CHECK (ed->getCurrentPage() == 0, "page switch to Main failed");
+
+    // mouse wheel: exactly one parameter step per notch (vol: step 2.5)
+    auto* vol = ed->findControl (IDs::vol);
+    juce::MouseWheelDetails notch;  notch.deltaX = 0.0f;  notch.deltaY = 0.234f;  notch.isReversed = false;  notch.isSmooth = false;  notch.isInertial = false;
+    const auto centre = vol->getLocalBounds().getCentre().toFloat();
+    setParam (proc, IDs::vol, 50.0f);
+    vol->mouseWheelMove (makeEvent (*vol, centre), notch);
+    CHECK (near (paramValue (proc, IDs::vol), 52.5f), "wheel up: expected 52.5, got %f", paramValue (proc, IDs::vol));
+    notch.deltaY = -0.234f;
+    for (int i = 0; i < 3; ++i) vol->mouseWheelMove (makeEvent (*vol, centre), notch);
+    CHECK (near (paramValue (proc, IDs::vol), 45.0f), "wheel down x3: expected 45, got %f", paramValue (proc, IDs::vol));
+    notch.deltaY = 1.2f;                                    // a fast spin of one event is still one step
+    vol->mouseWheelMove (makeEvent (*vol, centre), notch);
+    CHECK (near (paramValue (proc, IDs::vol), 47.5f), "large wheel delta: expected 47.5, got %f", paramValue (proc, IDs::vol));
+
+    // wheel on a choice parameter and on the switch
+    setParam (proc, IDs::mode, 2.0f);
+    ed->findControl (IDs::mode)->mouseWheelMove (makeEvent (*ed->findControl (IDs::mode), centre), notch);
+    CHECK (near (paramValue (proc, IDs::mode), 2.0f), "wheel up on the last choice must stay at the end");
+    notch.deltaY = -0.234f;
+    ed->findControl (IDs::mode)->mouseWheelMove (makeEvent (*ed->findControl (IDs::mode), centre), notch);
+    CHECK (near (paramValue (proc, IDs::mode), 1.0f), "wheel down on choice: expected 1, got %f", paramValue (proc, IDs::mode));
+
+    // double click = default value (vol 50, mode LTP = 2, fm 56)
+    vol->mouseDoubleClick (makeEvent (*vol, centre, 2));
+    CHECK (near (paramValue (proc, IDs::vol), 50.0f), "double click: expected default 50, got %f", paramValue (proc, IDs::vol));
+    ed->findControl (IDs::mode)->mouseDoubleClick (makeEvent (*ed->findControl (IDs::mode), centre, 2));
+    CHECK (near (paramValue (proc, IDs::mode), 2.0f), "double click on choice: expected default 2");
+
+    // dragging: 22 px up = +10 % of the range (220 px for the full range); Shift = 1/7 of that
+    setParam (proc, IDs::vol, 50.0f);
+    {
+        const auto down = centre;
+        vol->mouseDown (makeEvent (*vol, down));
+        vol->mouseDrag (makeEvent (*vol, down + juce::Point<float> (0.0f, -22.0f), 1, down, true));
+        vol->mouseUp   (makeEvent (*vol, down + juce::Point<float> (0.0f, -22.0f), 1, down, true));
+        CHECK (near (paramValue (proc, IDs::vol), 60.0f), "drag up 22 px: expected 60, got %f", paramValue (proc, IDs::vol));
+
+        vol->mouseDown (makeEvent (*vol, down));
+        vol->mouseDrag (makeEvent (*vol, down + juce::Point<float> (0.0f, 70.0f), 1, down, true));
+        vol->mouseUp   (makeEvent (*vol, down + juce::Point<float> (0.0f, 70.0f), 1, down, true));
+        CHECK (near (paramValue (proc, IDs::vol), 27.5f), "drag down 70 px: expected 27.5, got %f", paramValue (proc, IDs::vol));
+
+        setParam (proc, IDs::vol, 50.0f);
+        vol->mouseDown (makeEvent (*vol, down));
+        const auto shiftDrag = makeEvent (*vol, down + juce::Point<float> (0.0f, -105.0f), 1, down, true, juce::ModifierKeys (juce::ModifierKeys::shiftModifier));
+        vol->mouseDrag (shiftDrag);
+        vol->mouseUp (shiftDrag);
+        CHECK (near (paramValue (proc, IDs::vol), 50.0f + 7.5f), "shift drag 105 px: expected 57.5, got %f", paramValue (proc, IDs::vol));
+    }
+
+    // numeric entry is rounded to the parameter resolution and clamped
+    CHECK (vol->commitText ("2,7"), "commitText 2,7 rejected");
+    CHECK (near (paramValue (proc, IDs::vol), 2.5f), "typed 2,7: expected 2.5, got %f", paramValue (proc, IDs::vol));
+    vol->commitText ("150");
+    CHECK (near (paramValue (proc, IDs::vol), 100.0f), "typed 150: expected 100, got %f", paramValue (proc, IDs::vol));
+    CHECK (! vol->commitText ("abc"), "text without a number must be rejected");
+    CHECK (near (paramValue (proc, IDs::vol), 100.0f), "rejected text must not change the value");
+
+    ed->findControl (IDs::gin)->commitText ("-3.2 dB");
+    CHECK (near (paramValue (proc, IDs::gin), -3.0f), "typed -3.2 dB: expected -3 (step 0.5), got %f", paramValue (proc, IDs::gin));
+
+    ed->findControl (IDs::fm)->commitText ("700 Hz");                  // 56.9 dBHz -> 57
+    CHECK (near (paramValue (proc, IDs::fm), 57.0f), "typed 700 Hz: expected 57 dBHz, got %f", paramValue (proc, IDs::fm));
+    ed->findControl (IDs::fs)->commitText ("1,25k");                   // 61.9 dBHz -> 62
+    CHECK (near (paramValue (proc, IDs::fs), 62.0f), "typed 1,25k: expected 62 dBHz, got %f", paramValue (proc, IDs::fs));
+    ed->findControl (IDs::fs)->commitText ("2");                       // no unit and < 20: kHz
+    CHECK (near (paramValue (proc, IDs::fs), 66.0f), "typed 2 (kHz): expected 66 dBHz, got %f", paramValue (proc, IDs::fs));
+    ed->findControl (IDs::qp)->commitText ("2");                       // Q 2 = 6 dB
+    CHECK (near (paramValue (proc, IDs::qp), 6.0f), "typed Q 2: expected 6 dB, got %f", paramValue (proc, IDs::qp));
+
+    // window size is stored in the state and restored
+    ed->setSize (1200, 533);
+    CHECK ((int) proc.apvts.state.getProperty ("uiWidth") == 1200, "window width not stored");
+    base.reset();
+    std::unique_ptr<juce::AudioProcessorEditor> again (proc.createEditor());
+    CHECK (again->getWidth() == 1200, "window width not restored: %d", again->getWidth());
+    again.reset();
+    proc.apvts.state.removeProperty ("uiWidth", nullptr);
+
+    // presets
+    setParam (proc, IDs::bass, 77.5f);
+    setParam (proc, IDs::mode, 0.0f);
+    const auto file = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("twd_test_preset.twdpreset");
+    CHECK (proc.savePreset (file), "savePreset failed");
+    CHECK (proc.getPresetName() == "twd_test_preset", "preset name: %s", proc.getPresetName().toRawUTF8());
+    CHECK (! file.loadFileAsString().contains ("uiWidth"), "window size must not be part of a preset");
+
+    setParam (proc, IDs::bass, 10.0f);
+    setParam (proc, IDs::mode, 2.0f);
+    CHECK (proc.loadPreset (file), "loadPreset failed");
+    CHECK (near (paramValue (proc, IDs::bass), 77.5f), "preset: bass expected 77.5, got %f", paramValue (proc, IDs::bass));
+    CHECK (near (paramValue (proc, IDs::mode), 0.0f), "preset: mode expected 0, got %f", paramValue (proc, IDs::mode));
+
+    const auto bad = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("twd_bad_preset.twdpreset");
+    bad.replaceWithText ("<html/>");
+    CHECK (! proc.loadPreset (bad), "invalid preset must be rejected");
+    file.deleteFile();
+    bad.deleteFile();
+
+    std::printf ("GUI controls: wheel, double click, text entry, presets, window size OK\n");
 }
 
 int main()
@@ -81,14 +230,12 @@ int main()
     CHECK (std::abs (other.apvts.getRawParameterValue (TwdDlxAudioProcessor::IDs::bass)->load() - 77.5f) < 1e-4f, "bass not restored");
     CHECK ((int) other.apvts.getRawParameterValue (TwdDlxAudioProcessor::IDs::mode)->load() == 1, "mode not restored");
 
-    // generic editor can be created
-    std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
-    CHECK (ed != nullptr, "no editor");
-
     // parameter text: frequency/Q knobs are shown as ISO 266 values
     auto* fm = proc.apvts.getParameter (TwdDlxAudioProcessor::IDs::fm);
     std::printf ("Mid Freq default text: %s Hz\n", fm->getText (fm->getValue(), 20).toRawUTF8());
     CHECK (fm->getText (fm->getValue(), 20) == "630", "fm text should be 630");
+
+    testGui (proc);
 
     std::printf (failures == 0 ? "PROCESSOR TESTS PASSED\n" : "%d TEST(S) FAILED\n", failures);
     return failures == 0 ? 0 : 1;

@@ -8,7 +8,30 @@ C++ port of the JSFX *TWD DLX III* by Helmut Keller Audio.
   speaker inductance models
 * Tube stages are modelled with antiderivative antialiasing (ADNL)
 * Single precision (`float`) DSP, compiled for AVX2/FMA (see *Performance*)
-* Currently uses the generic JUCE editor; a custom editor with a preset browser is planned
+* Own editor with toolbar, two parameter pages and preset files (see *User interface*)
+
+## User interface
+
+```
++------------------------------------------------------------------------------+
+| TWD DLX III | [ preset name       v ] | [Main][Options] |            | [About] |   toolbar
++------------------------------------------------------------------------------+
+|  Input | Helmut Keller Audio | Output                                           |   row 1 \  parameter
+|  Pre Amp (Tube 1 ... Q)                                  | Phase Splitter      |   row 2 /  page
++------------------------------------------------------------------------------+
+```
+
+* **Main / Options** switch between the two parameter pages (Options: Power, Speaker Resonance, Speaker Inductance).
+* **About** opens a window with plugin name, version and manufacturer.
+* **Preset selector**: click to open a menu with the presets from the preset folder, *Load preset file...*,
+  *Save preset as...* and *Open preset folder*. Presets are XML files (`.twdpreset`) in
+  `Documents\Helmut Keller Audio\TWD DLX III\Presets`; the name of the current preset is saved with the project.
+* **Knobs**: drag up/down (or left/right) to change, `Shift` = fine; **mouse wheel** = exactly one parameter step
+  per notch; **double click** = default value; **click on the value text** = type a number (decimal comma and `k`
+  for kHz are understood, the value is rounded to the parameter resolution); for *Circuit* a click on the text opens
+  a menu.
+* The window can be resized (fixed aspect ratio); the size is stored in the project.
+* All colours, fonts and the base size are in `Source/Gui/Theme.h`.
 
 ## Channel handling
 
@@ -35,9 +58,10 @@ Linux: `~/.vst3`) or set `COPY_PLUGIN_AFTER_BUILD TRUE` in `CMakeLists.txt`.
 
 ### GitHub Actions
 
-`.github/workflows/build.yml` builds the VST3 for Windows, macOS (universal, unsigned) and Linux on every
-push / pull request and runs the tests on Linux. The plugins are available as artifacts of each run
-(Actions tab). Pushing a tag like `v1.0.5` additionally creates a GitHub release with the zipped plugins.
+`.github/workflows/build.yml` builds the **Windows VST3** on every push / pull request (Actions tab -> run ->
+*Artifacts*: `TWD_DLX_III-Windows-VST3`), then builds and runs the tests (a failing test does not stop the plugin
+from being produced; see the log of the step). Pushing a tag like `v1.1.0` additionally creates a GitHub release with
+the zipped plugin. macOS / Linux builds are not part of the workflow, the CMake project itself still builds there.
 
 Tests (no plugin host needed):
 
@@ -78,15 +102,20 @@ ISO 266 series. The parameter IDs are the keys of saved states (and of future pr
 
 ```
 Source/
-  PluginProcessor.*      JUCE wrapper: parameters (APVTS), mono/stereo handling, state
+  PluginProcessor.*      JUCE wrapper: parameters (APVTS), mono/stereo handling, state, preset files
+  PluginEditor.*         editor: toolbar, pages, preset menu, About
+  Gui/Theme.h            colours, fonts, base size
+  Gui/LookAndFeel.h      flat dark look for buttons, menus, text editors
+  Gui/Widgets.*          ParamControl (knob / switch), GroupBox, ParamPage, PresetSelector, AboutWindow
   dsp/HkCommon.h         iso266, coefficient smoothing, gain          (HK_LIB_TOOLS/SMOOTH/GAIN)
   dsp/HkFilters.h        1st/2nd order filters, state variable filters (HK_LIB_FLT_II/DF/SV)
   dsp/HkAdnl.h           antiderivative antialiased nonlinearity       (HK_LIB_ADNL)
   dsp/HkTube.h           tube stages, power supply, peak detector      (HK_LIB_TUBE/PKD)
   dsp/TwdDlx.*           the amp itself: parameter_update() and @sample (TWD_DLX_III.jsfx)
-tests/                   DSP smoke tests, wrapper test
+tests/                   DSP smoke tests, wrapper + GUI control tests (wheel, double click, text entry, presets)
 tools/jsfx_compare.cpp   optional: compares the port with the original JSFX (via ysfx)
 tools/dsp_benchmark.cpp  speed measurement of the DSP core
+tools/render_gui.cpp     renders both GUI pages to PNG (target TWD_gui_render, with -DTWD_BUILD_TESTS=ON)
 ```
 
 The DSP core has no JUCE dependency. The `set()` calls in `TwdDlx.cpp` use the same argument order and

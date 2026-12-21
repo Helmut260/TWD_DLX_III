@@ -1,0 +1,176 @@
+// Widgets.h
+// GUI building blocks: ParamControl (knob / switch with value text), GroupBox, ParamPage,
+// PresetSelector, AboutWindow.
+#pragma once
+
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <functional>
+#include <memory>
+#include <vector>
+#include "Theme.h"
+
+namespace gui
+{
+//==============================================================================
+/** How a parameter value is shown and how typed text is turned back into a value. */
+struct ParamFormat
+{
+    /** value (in parameter units) -> text with unit */
+    std::function<juce::String (float value)> toText;
+
+    /** typed text -> parameter value (not yet rounded to the parameter resolution).
+        Returns false if the text cannot be understood. Empty: no text entry. */
+    std::function<bool (const juce::String& text, float& value)> fromText;
+};
+
+ParamFormat numberFormat (const juce::String& unit);   // "12.5 dB", "50 %"
+ParamFormat frequencyFormat();                          // parameter in dBHz, shown as "630 Hz" / "1.25 kHz"
+ParamFormat qFormat();                                  // parameter in dB, shown as the ISO 266 Q value
+
+//==============================================================================
+/** One parameter: name on top, knob (or switch) in the middle, value text below.
+
+    Mouse:  drag vertically (or horizontally) = change, Shift = fine
+            wheel         = exactly one parameter step per notch
+            double click  = default value
+            click on the value text = type a number (rounded to the parameter step) or, for
+            choice parameters, pick from a menu */
+class ParamControl : public juce::Component
+{
+public:
+    enum class Style { knob, toggle };
+
+    ParamControl (juce::RangedAudioParameter& parameter, const juce::String& label,
+                  Style style, ParamFormat format = {});
+    ~ParamControl() override;
+
+    const juce::String& getParameterID() const noexcept   { return param.paramID; }
+    float getValue() const noexcept                       { return value; }
+
+    /** applies typed text (rounded to the parameter step, clamped to the range) */
+    bool commitText (const juce::String& text);
+    /** moves by exactly `numSteps` parameter steps */
+    void stepBy (int numSteps);
+    void resetToDefault();
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void mouseEnter (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+
+private:
+    void paintKnob (juce::Graphics&) const;
+    void paintToggle (juce::Graphics&) const;
+    float snap (float v) const;
+    bool hasValueAction() const noexcept   { return choiceParam != nullptr || format.fromText != nullptr; }
+    void beginTextEntry();
+    void finishTextEntry (bool commit);
+    void showChoiceMenu();
+
+    juce::RangedAudioParameter& param;
+    juce::AudioParameterChoice* choiceParam;
+    juce::String label;
+    Style style;
+    ParamFormat format;
+    std::unique_ptr<juce::ParameterAttachment> attachment;
+
+    float value = 0.0f;                         // parameter units
+    float dragNorm = 0.0f;                      // un-rounded normalised position while dragging
+    int lastDragDistance = 0;
+    float wheelAccumulator = 0.0f;
+    bool dragging = false, pressedOnValue = false, hover = false;
+
+    juce::Rectangle<int> nameRect, graphicRect, valueRect;
+    std::unique_ptr<juce::TextEditor> editor;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParamControl)
+};
+
+//==============================================================================
+/** Rounded box around a row of controls with a caption at the bottom. */
+class GroupBox : public juce::Component
+{
+public:
+    static constexpr int cellWidth = 88, captionHeight = 26, paddingX = 8;
+
+    explicit GroupBox (const juce::String& captionText) : caption (captionText) {}
+
+    ParamControl& add (std::unique_ptr<ParamControl> control);
+    int getPreferredWidth() const noexcept   { return (int) controls.size() * cellWidth + 2 * paddingX; }
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+
+private:
+    juce::String caption;
+    std::vector<std::unique_ptr<ParamControl>> controls;
+};
+
+//==============================================================================
+/** Large manufacturer text in the middle of the first row (as in the original JSFX GUI). */
+class LogoText : public juce::Component
+{
+public:
+    explicit LogoText (const juce::String& t) : text (t) { setInterceptsMouseClicks (false, false); }
+    void paint (juce::Graphics&) override;
+
+private:
+    juce::String text;
+};
+
+//==============================================================================
+/** A page of parameters: two rows, each a list of groups / spacers. */
+class ParamPage : public juce::Component
+{
+public:
+    static constexpr int margin = 14, gap = 12;
+
+    /** width > 0: fixed width in pixels; width <= 0 (or no component): flexible, shares the free space */
+    struct Item { juce::Component* component = nullptr; int width = 0; };
+
+    GroupBox& addGroup (const juce::String& caption);
+    LogoText& addLogo (const juce::String& text);
+    void setRow (int row, std::vector<Item> items)   { rows[row] = std::move (items); resized(); }
+
+    void resized() override;
+
+private:
+    static void layoutRow (juce::Rectangle<int> area, const std::vector<Item>& items);
+
+    std::vector<std::unique_ptr<juce::Component>> owned;
+    std::vector<Item> rows[2];
+};
+
+//==============================================================================
+/** Selector that looks like a drop-down: shows the preset name, click opens the preset menu. */
+class PresetSelector : public juce::Button
+{
+public:
+    PresetSelector() : juce::Button ("preset") {}
+
+    void setText (const juce::String& newText)
+    {
+        if (newText != text) { text = newText; repaint(); }
+    }
+
+    void paintButton (juce::Graphics&, bool isMouseOver, bool isButtonDown) override;
+
+private:
+    juce::String text { "Default" };
+};
+
+//==============================================================================
+/** Small window with plugin name, version and manufacturer. */
+class AboutWindow : public juce::DocumentWindow
+{
+public:
+    AboutWindow (const juce::String& pluginName, const juce::String& version, const juce::String& vendor);
+    void closeButtonPressed() override   { setVisible (false); }
+};
+} // namespace gui
