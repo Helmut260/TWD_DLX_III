@@ -1,0 +1,128 @@
+cmake_minimum_required(VERSION 3.22)
+
+project(TWD_DLX_III VERSION 1.0.5 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+option(TWD_BUILD_TESTS "Build the standalone DSP smoke tests (no JUCE needed)" OFF)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+#------------------------------------------------------------------------------
+# Optimization flags (applied to the DSP core and, via twd_dsp, to the whole plugin so that all
+# translation units are compiled for the same instruction set)
+#------------------------------------------------------------------------------
+option(TWD_ENABLE_AVX2 "Compile for AVX2 + FMA (x86-64 CPUs from 2013 on; Intel Haswell / AMD Excavator or newer)" ON)
+
+add_library(twd_optimization INTERFACE)
+
+string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" TWD_ARCH)
+set(TWD_IS_X86_64 FALSE)
+if(TWD_ARCH MATCHES "x86_64|amd64|x64")
+    set(TWD_IS_X86_64 TRUE)
+endif()
+
+if(MSVC)
+    target_compile_options(twd_optimization INTERFACE $<$<CONFIG:Release>:/O2;/Oi;/Ot>)
+    if(TWD_ENABLE_AVX2 AND TWD_IS_X86_64)
+        target_compile_options(twd_optimization INTERFACE /arch:AVX2)
+    endif()
+else()
+    target_compile_options(twd_optimization INTERFACE
+        $<$<CONFIG:Release>:-O3>
+        -fno-math-errno          # sqrt/floor/... are inlined, no errno handling
+        -fno-trapping-math       # no FP exceptions: allows better scheduling
+        -ffp-contract=fast)      # fused multiply-add across statements
+    # Apple builds are universal (arm64 + x86_64): arm64 has FMA/NEON built in, the x86_64 slice stays generic
+    if(TWD_ENABLE_AVX2 AND TWD_IS_X86_64 AND NOT APPLE)
+        target_compile_options(twd_optimization INTERFACE -mavx2 -mfma)
+    endif()
+endif()
+
+#------------------------------------------------------------------------------
+# DSP core (JUCE independent) + smoke tests
+#------------------------------------------------------------------------------
+add_library(twd_dsp STATIC Source/dsp/TwdDlx.cpp)
+target_include_directories(twd_dsp PUBLIC Source)
+target_link_libraries(twd_dsp PUBLIC twd_optimization)
+
+if(TWD_BUILD_TESTS)
+    add_executable(dsp_benchmark tools/dsp_benchmark.cpp)
+    target_link_libraries(dsp_benchmark PRIVATE twd_dsp)
+
+    add_executable(dsp_smoke_test tests/dsp_smoke_test.cpp)
+    target_link_libraries(dsp_smoke_test PRIVATE twd_dsp)
+    enable_testing()
+    add_test(NAME dsp_smoke_test COMMAND dsp_smoke_test)
+endif()
+
+#------------------------------------------------------------------------------
+# JUCE
+#------------------------------------------------------------------------------
+include(FetchContent)
+FetchContent_Declare(
+    JUCE
+    GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+    GIT_TAG        8.0.18-security
+    GIT_SHALLOW    TRUE)
+FetchContent_MakeAvailable(JUCE)
+
+#------------------------------------------------------------------------------
+# Plugin
+#------------------------------------------------------------------------------
+juce_add_plugin(TWD_DLX_III
+    COMPANY_NAME                "Helmut Keller Audio"
+    PRODUCT_NAME                "TWD DLX III"
+    PLUGIN_MANUFACTURER_CODE    Hkau
+    PLUGIN_CODE                 Twd3
+    VERSION                     ${PROJECT_VERSION}
+    FORMATS                     VST3            # add "Standalone" for a test application
+    VST3_CATEGORIES             Fx Distortion
+    IS_SYNTH                    FALSE
+    NEEDS_MIDI_INPUT            FALSE
+    NEEDS_MIDI_OUTPUT           FALSE
+    IS_MIDI_EFFECT              FALSE
+    COPY_PLUGIN_AFTER_BUILD     FALSE)
+
+target_sources(TWD_DLX_III PRIVATE
+    Source/PluginProcessor.cpp
+    Source/PluginProcessor.h)
+
+target_compile_definitions(TWD_DLX_III PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0)
+
+target_link_libraries(TWD_DLX_III
+    PRIVATE
+        twd_dsp
+        juce::juce_audio_utils
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
+
+#------------------------------------------------------------------------------
+# Headless test of the plugin wrapper (layouts, mono/stereo, state)
+#------------------------------------------------------------------------------
+if(TWD_BUILD_TESTS)
+    juce_add_console_app(TWD_processor_test PRODUCT_NAME "processor_test")
+    target_sources(TWD_processor_test PRIVATE
+        tests/processor_test.cpp
+        Source/PluginProcessor.cpp)
+    target_include_directories(TWD_processor_test PRIVATE Source)
+    target_compile_definitions(TWD_processor_test PRIVATE
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JucePlugin_Name="TWD_DLX_III")
+    target_link_libraries(TWD_processor_test PRIVATE
+        twd_dsp
+        juce::juce_audio_utils
+        juce::juce_recommended_config_flags)
+    add_test(NAME processor_test COMMAND TWD_processor_test)
+endif()

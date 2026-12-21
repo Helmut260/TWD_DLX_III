@@ -1,0 +1,79 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            artifact: TWD_DLX_III-Windows-VST3
+          - name: macOS
+            os: macos-latest
+            artifact: TWD_DLX_III-macOS-VST3
+            extra: -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          - name: Linux
+            os: ubuntu-latest
+            artifact: TWD_DLX_III-Linux-VST3
+            tests: ON
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libx11-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxext-dev libfreetype-dev libfontconfig1-dev libgl1-mesa-dev xvfb
+
+      - name: Configure
+        run: >
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          -DTWD_BUILD_TESTS=${{ matrix.tests || 'OFF' }}
+          ${{ matrix.extra }}
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Test
+        if: matrix.tests == 'ON'
+        run: xvfb-run -a ctest --test-dir build --output-on-failure
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: build/TWD_DLX_III_artefacts/Release/VST3/*.vst3
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Zip
+        run: |
+          cd artifacts
+          for d in */; do d=${d%/}; (cd "$d" && zip -qr "../$d.zip" .); done
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*.zip
