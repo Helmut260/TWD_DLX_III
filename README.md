@@ -31,7 +31,11 @@ C++ port of the JSFX *TWD DLX III* by Helmut Keller Audio.
   for kHz are understood, the value is rounded to the parameter resolution); for *Circuit* a click on the text opens
   a menu.
 * The window can be resized (fixed aspect ratio); the size is stored in the project.
-* All colours, fonts and the base size are in `Source/Gui/Theme.h`.
+* **LTP Master** is greyed out (and ignores the mouse) unless *Circuit* is *LTP*; its value is kept.
+* *About* and the Explorer window of *Open preset folder* are brought in front of the host window
+  (always-on-top About window; on Windows the Explorer window is raised after it opens).
+* Look: near-black 3D style with a blue accent (bevelled panels, glossy knobs, pill switches with a sphere thumb).
+  All colours, font sizes and the base size are in `Source/Gui/Theme.h`.
 
 ## Channel handling
 
@@ -105,7 +109,8 @@ Source/
   PluginProcessor.*      JUCE wrapper: parameters (APVTS), mono/stereo handling, state, preset files
   PluginEditor.*         editor: toolbar, pages, preset menu, About
   Gui/Theme.h            colours, fonts, base size
-  Gui/LookAndFeel.h      flat dark look for buttons, menus, text editors
+  Gui/LookAndFeel.h      3D dark look for buttons, menus, text editors
+  Gui/WinUtil.*          Windows helper: raise the Explorer window
   Gui/Widgets.*          ParamControl (knob / switch), GroupBox, ParamPage, PresetSelector, AboutWindow
   dsp/HkCommon.h         iso266, coefficient smoothing, gain          (HK_LIB_TOOLS/SMOOTH/GAIN)
   dsp/HkFilters.h        1st/2nd order filters, state variable filters (HK_LIB_FLT_II/DF/SV)
@@ -115,7 +120,7 @@ Source/
 tests/                   DSP smoke tests, wrapper + GUI control tests (wheel, double click, text entry, presets)
 tools/jsfx_compare.cpp   optional: compares the port with the original JSFX (via ysfx)
 tools/dsp_benchmark.cpp  speed measurement of the DSP core
-tools/render_gui.cpp     renders both GUI pages to PNG (target TWD_gui_render, with -DTWD_BUILD_TESTS=ON)
+tools/render_gui.cpp     renders the GUI pages to PNG (optional width argument) (target TWD_gui_render, with -DTWD_BUILD_TESTS=ON)
 ```
 
 The DSP core has no JUCE dependency. The `set()` calls in `TwdDlx.cpp` use the same argument order and

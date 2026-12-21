@@ -6,7 +6,7 @@ namespace
     using IDs = TwdDlxAudioProcessor::IDs;
 
     constexpr int kFirstPresetId = 100;
-    constexpr int kMinWidth = 600, kMaxWidth = 1800;
+    constexpr int kMinWidth = 640, kMaxWidth = 1800;
 }
 
 //==============================================================================
@@ -14,11 +14,36 @@ void TwdDlxEditor::Content::paint (juce::Graphics& g)
 {
     using namespace gui::theme;
 
-    g.fillAll (window);
-    g.setColour (toolbar);
-    g.fillRect (0, 0, getWidth(), toolbarHeight);
-    g.setColour (outline);
+    const auto all = getLocalBounds().toFloat();
+
+    g.setGradientFill (juce::ColourGradient (windowTop, 0.0f, 0.0f, window, 0.0f, all.getBottom(), false));
+    g.fillAll();
+
+    // faint noise-like texture: fine horizontal lines
+    g.setColour (juce::Colours::white.withAlpha (0.012f));
+    for (int y = toolbarHeight; y < getHeight(); y += 3)
+        g.fillRect (0, y, getWidth(), 1);
+
+    // toolbar
+    const auto bar = juce::Rectangle<float> (0.0f, 0.0f, all.getWidth(), (float) toolbarHeight);
+    g.setGradientFill (juce::ColourGradient (toolbar, 0.0f, 0.0f, toolbarLow, 0.0f, bar.getBottom(), false));
+    g.fillRect (bar);
+    g.setColour (juce::Colours::black.withAlpha (0.85f));
     g.fillRect (0, toolbarHeight - 1, getWidth(), 1);
+    g.setColour (juce::Colours::white.withAlpha (0.07f));
+    g.fillRect (0, toolbarHeight, getWidth(), 1);
+    g.fillRect (0, 0, getWidth(), 1);
+
+    // shadow below the toolbar
+    g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.45f), 0.0f, (float) toolbarHeight + 1.0f,
+                                             juce::Colours::transparentBlack, 0.0f, (float) toolbarHeight + 9.0f, false));
+    g.fillRect (0, toolbarHeight + 1, getWidth(), 8);
+
+    // bevelled frame around the whole plugin
+    g.setColour (juce::Colours::white.withAlpha (0.10f));
+    g.drawRect (getLocalBounds().withTrimmedBottom (1), 1);
+    g.setColour (juce::Colours::black.withAlpha (0.7f));
+    g.drawRect (getLocalBounds().reduced (1).withTrimmedTop (1), 1);
 }
 
 //==============================================================================
@@ -50,6 +75,8 @@ TwdDlxEditor::~TwdDlxEditor()
 {
     proc.apvts.state.removeListener (this);
     cancelPendingUpdate();
+    explorerRaiser.stopTimer();
+    modeAttachment.reset();
     aboutWindow.reset();
     setLookAndFeel (nullptr);
 }
@@ -99,7 +126,7 @@ void TwdDlxEditor::buildToolbar()
 
     content.addAndMakeVisible (nameLabel);
     nameLabel.setText (plugininfo::name, juce::dontSendNotification);
-    nameLabel.setFont (font (19.0f, true));
+    nameLabel.setFont (font (fontTitle, true));
     nameLabel.setColour (juce::Label::textColourId, text);
     nameLabel.setInterceptsMouseClicks (false, false);
 
@@ -122,13 +149,13 @@ void TwdDlxEditor::buildToolbar()
     aboutButton.onClick = [this] { showAbout(); };
 
     // left to right: name | preset selector | Main Options | ... | About
-    constexpr int y = 9, h = 28, buttonW = 78;
-    int x = 18;
-    nameLabel.setBounds (x, 0, 140, toolbarHeight);          x += 150;
-    presetSelector.setBounds (x, y, 250, h);                 x += 250 + 28;
+    constexpr int y = 10, h = 32, buttonW = 92;
+    int x = 20;
+    nameLabel.setBounds (x, 0, 170, toolbarHeight);          x += 182;
+    presetSelector.setBounds (x, y, 270, h);                 x += 270 + 28;
     mainButton.setBounds (x, y, buttonW, h);
     optionsButton.setBounds (x + buttonW, y, buttonW, h);
-    aboutButton.setBounds (baseWidth - 18 - buttonW, y, buttonW, h);
+    aboutButton.setBounds (baseWidth - 20 - buttonW, y, buttonW, h);
 
     updatePresetText();
 }
@@ -158,8 +185,13 @@ void TwdDlxEditor::buildMainPage()
     addControl (preamp, IDs::qm,     "Q",       Style::knob, gui::qFormat());
 
     auto& splitter = mainPage.addGroup ("Phase Splitter");
-    addControl (splitter, IDs::master, "LTP Master", Style::knob, gui::numberFormat (" %"));
+    masterControl = &addControl (splitter, IDs::master, "LTP Master", Style::knob, gui::numberFormat (" %"));
     addControl (splitter, IDs::mode,   "Circuit",    Style::knob);
+
+    // LTP Master only has an effect in the LTP circuit (choice index 2): grey it out otherwise
+    modeAttachment = std::make_unique<juce::ParameterAttachment> (*proc.apvts.getParameter (IDs::mode),
+                                                                  [this] (float v) { masterControl->setActive (v > 1.5f); });
+    modeAttachment->sendInitialUpdate();
 
     mainPage.setRow (0, { { &input,  input.getPreferredWidth() },
                           { &logo,   0 },
@@ -313,7 +345,9 @@ void TwdDlxEditor::handlePresetMenu (int result)
     }
     else if (result == 3)
     {
-        TwdDlxAudioProcessor::getPresetDirectory().startAsProcess();
+        const auto folder = TwdDlxAudioProcessor::getPresetDirectory();
+        folder.startAsProcess();
+        explorerRaiser.start (folder.getFileName());       // Explorer may open behind an always-on-top host
     }
 }
 
@@ -331,6 +365,7 @@ void TwdDlxEditor::showAbout()
         aboutWindow = std::make_unique<gui::AboutWindow> (plugininfo::name, plugininfo::version, plugininfo::vendor);
 
     aboutWindow->centreAroundComponent (this, aboutWindow->getWidth(), aboutWindow->getHeight());
+    aboutWindow->setAlwaysOnTop (true);
     aboutWindow->setVisible (true);
     aboutWindow->toFront (true);
 }

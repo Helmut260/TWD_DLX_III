@@ -1,5 +1,6 @@
 // render_gui.cpp (developer tool, built with -DTWD_BUILD_TESTS=ON)
-// Renders both pages of the editor into PNG files:  TWD_gui_render [output folder]
+// Renders both pages of the editor into PNG files:  TWD_gui_render [output folder] [window width]
+// (and a third picture with the circuit set to CD 5E3, where LTP Master is greyed out)
 #include "PluginEditor.h"
 
 int main (int argc, char** argv)
@@ -17,11 +18,18 @@ int main (int argc, char** argv)
     if (editor == nullptr)
         return 1;
 
-    const char* names[] = { "main", "options" };
+    if (argc > 2)
+        editor->setSize (juce::jmax (100, juce::String (argv[2]).getIntValue()),
+                         juce::roundToInt (juce::String (argv[2]).getIntValue() * 440.0 / 980.0));
 
-    for (int page = 0; page < 2; ++page)
+    const char* names[] = { "main", "options", "main_cd" };
+
+    for (int page = 0; page < 3; ++page)
     {
-        editor->showPage (page);
+        if (page == 2)
+            processor.apvts.getParameter ("mode")->setValueNotifyingHost (0.0f);
+
+        editor->showPage (page == 1 ? 1 : 0);
         auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 2.0f);
 
         const auto file = outDir.getChildFile (juce::String ("gui_") + names[page] + ".png");

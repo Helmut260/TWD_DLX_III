@@ -3,6 +3,7 @@
 #include "PluginProcessor.h"
 #include "Gui/LookAndFeel.h"
 #include "Gui/Widgets.h"
+#include "Gui/WinUtil.h"
 
 //==============================================================================
 /** Editor: toolbar on top (name, preset selector, Main / Options, About), two parameter pages below.
@@ -47,6 +48,21 @@ private:
     void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override;
     void handleAsyncUpdate() override;
 
+    /** After "Open preset folder": the Explorer window can open behind a host window that is always on top;
+        this timer looks for it for a few seconds and brings it to the front. */
+    struct ExplorerRaiser : juce::Timer
+    {
+        void start (juce::String windowTitle) { title = std::move (windowTitle); attempts = 0; startTimer (150); }
+        void timerCallback() override
+        {
+            if (winutil::raiseExplorerWindow (title.toWideCharPointer()) || ++attempts > 30)
+                stopTimer();
+        }
+
+        juce::String title;
+        int attempts = 0;
+    };
+
     gui::GatewayLookAndFeel laf;
     TwdDlxAudioProcessor& proc;
 
@@ -57,6 +73,9 @@ private:
     gui::ParamPage mainPage, optionsPage;
 
     std::vector<gui::ParamControl*> controls;
+    gui::ParamControl* masterControl = nullptr;                   // greyed out unless the circuit is LTP
+    std::unique_ptr<juce::ParameterAttachment> modeAttachment;
+    ExplorerRaiser explorerRaiser;
     juce::Array<juce::File> presetFiles;
     std::unique_ptr<juce::FileChooser> fileChooser;
     std::unique_ptr<gui::AboutWindow> aboutWindow;

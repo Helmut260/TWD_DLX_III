@@ -48,12 +48,23 @@ static void testGui (TwdDlxAudioProcessor& proc)
     CHECK (ed != nullptr, "createEditor() did not return a TwdDlxEditor");
     if (ed == nullptr) return;
 
-    CHECK (ed->getWidth() == 900 && ed->getHeight() == 400, "unexpected editor size %d x %d", ed->getWidth(), ed->getHeight());
+    CHECK (ed->getWidth() == 980 && ed->getHeight() == 440, "unexpected editor size %d x %d", ed->getWidth(), ed->getHeight());
 
     // every parameter has a control
     for (auto* p : proc.getParameters())
         if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
             CHECK (ed->findControl (rp->paramID) != nullptr, "no control for parameter %s", rp->paramID.toRawUTF8());
+
+    // LTP Master is only active in the LTP circuit (choice index 2)
+    {
+        auto* master = ed->findControl (IDs::master);
+        setParam (proc, IDs::mode, 0.0f);
+        CHECK (! master->isActive() && ! master->isEnabled(), "LTP Master must be greyed out for circuit CD 5E3");
+        setParam (proc, IDs::mode, 1.0f);
+        CHECK (! master->isActive(), "LTP Master must be greyed out for circuit CD BAL");
+        setParam (proc, IDs::mode, 2.0f);
+        CHECK (master->isActive() && master->isEnabled(), "LTP Master must be active for circuit LTP");
+    }
 
     // pages
     ed->showPage (1);  CHECK (ed->getCurrentPage() == 1, "page switch to Options failed");
@@ -130,7 +141,7 @@ static void testGui (TwdDlxAudioProcessor& proc)
     CHECK (near (paramValue (proc, IDs::qp), 6.0f), "typed Q 2: expected 6 dB, got %f", paramValue (proc, IDs::qp));
 
     // window size is stored in the state and restored
-    ed->setSize (1200, 533);
+    ed->setSize (1200, 539);
     CHECK ((int) proc.apvts.state.getProperty ("uiWidth") == 1200, "window width not stored");
     base.reset();
     std::unique_ptr<juce::AudioProcessorEditor> again (proc.createEditor());

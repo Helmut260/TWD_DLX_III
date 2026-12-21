@@ -98,6 +98,8 @@ set(TWD_PLUGIN_SOURCES
     Source/Gui/Theme.h
     Source/Gui/LookAndFeel.h
     Source/Gui/Widgets.cpp
+    Source/Gui/WinUtil.cpp
+    Source/Gui/WinUtil.h
     Source/Gui/Widgets.h)
 
 target_sources(TWD_DLX_III PRIVATE ${TWD_PLUGIN_SOURCES})

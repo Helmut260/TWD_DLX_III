@@ -47,6 +47,10 @@ public:
     const juce::String& getParameterID() const noexcept   { return param.paramID; }
     float getValue() const noexcept                       { return value; }
 
+    /** An inactive control is greyed out and ignores the mouse (the parameter keeps its value). */
+    void setActive (bool shouldBeActive);
+    bool isActive() const noexcept                        { return active; }
+
     /** applies typed text (rounded to the parameter step, clamped to the range) */
     bool commitText (const juce::String& text);
     /** moves by exactly `numSteps` parameter steps */
@@ -84,7 +88,7 @@ private:
     float dragNorm = 0.0f;                      // un-rounded normalised position while dragging
     int lastDragDistance = 0;
     float wheelAccumulator = 0.0f;
-    bool dragging = false, pressedOnValue = false, hover = false;
+    bool dragging = false, pressedOnValue = false, hover = false, active = true;
 
     juce::Rectangle<int> nameRect, graphicRect, valueRect;
     std::unique_ptr<juce::TextEditor> editor;
@@ -93,11 +97,11 @@ private:
 };
 
 //==============================================================================
-/** Rounded box around a row of controls with a caption at the bottom. */
+/** Bevelled box around a row of controls with a caption at the bottom. */
 class GroupBox : public juce::Component
 {
 public:
-    static constexpr int cellWidth = 88, captionHeight = 26, paddingX = 8;
+    static constexpr int cellWidth = 96, captionHeight = 30, paddingX = 8;
 
     explicit GroupBox (const juce::String& captionText) : caption (captionText) {}
 
@@ -148,7 +152,7 @@ private:
 };
 
 //==============================================================================
-/** Selector that looks like a drop-down: shows the preset name, click opens the preset menu. */
+/** Black inset field like a drop-down: shows the preset name, click opens the preset menu. */
 class PresetSelector : public juce::Button
 {
 public:
@@ -166,7 +170,7 @@ private:
 };
 
 //==============================================================================
-/** Small window with plugin name, version and manufacturer. */
+/** Small window with plugin name, version and manufacturer. It stays above the plugin window. */
 class AboutWindow : public juce::DocumentWindow
 {
 public:
