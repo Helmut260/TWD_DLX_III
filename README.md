@@ -34,7 +34,7 @@ C++ port of the JSFX *TWD DLX III* by Helmut Keller Audio.
 * **LTP Master** is greyed out (and ignores the mouse) unless *Circuit* is *LTP*; its value is kept.
 * *About* and the Explorer window of *Open preset folder* are brought in front of the host window
   (always-on-top About window; on Windows the Explorer window is raised after it opens).
-* Look: near-black 3D style with a blue accent (bevelled panels, glossy knobs, pill switches with a sphere thumb).
+* Look: near-black 3D style with an amber accent (bevelled panels, glossy knobs, pill switches with a sphere thumb).
   All colours, font sizes and the base size are in `Source/Gui/Theme.h`.
 
 ## Channel handling

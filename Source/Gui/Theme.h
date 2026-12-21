@@ -10,17 +10,17 @@
 namespace gui::theme
 {
 // surfaces
-inline const juce::Colour window      { 0xff0e0f11 };   // window background (bottom)
-inline const juce::Colour windowTop   { 0xff1a1c1f };   // window background (top)
-inline const juce::Colour toolbar     { 0xff1f2226 };   // toolbar strip (top)
-inline const juce::Colour toolbarLow  { 0xff15171a };   // toolbar strip (bottom)
-inline const juce::Colour panel       { 0xff1f2226 };   // group box (top)
-inline const juce::Colour panelLow    { 0xff121417 };   // group box (bottom)
-inline const juce::Colour captionBar  { 0xff0b0c0e };   // darker strip with the group caption
+inline const juce::Colour window      { 0xff0c0f13 };   // window background (bottom)
+inline const juce::Colour windowTop   { 0xff171b20 };   // window background (top)
+inline const juce::Colour toolbar     { 0xff1d2228 };   // toolbar strip (top)
+inline const juce::Colour toolbarLow  { 0xff13171c };   // toolbar strip (bottom)
+inline const juce::Colour panel       { 0xff171d24 };   // group box (top)
+inline const juce::Colour panelLow    { 0xff0d1115 };   // group box (bottom)
+inline const juce::Colour captionBar  { 0xff10141a };   // darker strip with the group caption
 inline const juce::Colour outline     { 0xff343940 };   // light bevel edge
 inline const juce::Colour outlineDark { 0xff050506 };   // dark bevel edge
-inline const juce::Colour field       { 0xff2c3036 };   // buttons
-inline const juce::Colour fieldHover  { 0xff3a3f47 };
+inline const juce::Colour field       { 0xff202429 };   // buttons
+inline const juce::Colour fieldHover  { 0xff2c3138 };
 inline const juce::Colour inset       { 0xff060607 };   // black inset fields
 
 // knobs and switches
@@ -29,9 +29,9 @@ inline const juce::Colour knobDark    { 0xff08090a };   // bevel ring, shadow si
 inline const juce::Colour knobFaceHi  { 0xff3b3e45 };   // face centre (lit)
 inline const juce::Colour knobFaceLo  { 0xff0c0d0f };   // face edge
 inline const juce::Colour track       { 0xff23262b };   // inactive arc / switch track
-inline const juce::Colour accent      { 0xff3d8bff };   // active arc, selected button, caret
-inline const juce::Colour accentDark  { 0xff1f56c4 };
-inline const juce::Colour accentLight { 0xff7db2ff };
+inline const juce::Colour accent      { 0xfff29a3b };   // active arc, selected button, caret
+inline const juce::Colour accentDark  { 0xffb8681a };
+inline const juce::Colour accentLight { 0xffffb766 };
 
 // text
 inline const juce::Colour text        { 0xfff2f4f7 };
@@ -46,7 +46,7 @@ inline constexpr float fontTitle   = 23.0f;     // plugin name in the toolbar
 inline constexpr float fontLogo    = 50.0f;     // manufacturer text
 
 // size of the GUI in logical pixels; the whole GUI is scaled when the window is resized
-inline constexpr int baseWidth     = 980;
+inline constexpr int baseWidth     = 936;
 inline constexpr int baseHeight    = 440;
 inline constexpr int toolbarHeight = 52;
 

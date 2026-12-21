@@ -196,8 +196,8 @@ void TwdDlxEditor::buildMainPage()
     mainPage.setRow (0, { { &input,  input.getPreferredWidth() },
                           { &logo,   0 },
                           { &output, output.getPreferredWidth() } });
+    // no flexible spacer: the window is just wide enough for the two groups
     mainPage.setRow (1, { { &preamp,   preamp.getPreferredWidth() },
-                          { nullptr,   0 },
                           { &splitter, splitter.getPreferredWidth() } });
 }
 

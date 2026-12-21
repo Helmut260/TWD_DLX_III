@@ -19,7 +19,7 @@ public:
         setColour (juce::TextButton::buttonColourId,   field);
         setColour (juce::TextButton::buttonOnColourId, accent);
         setColour (juce::TextButton::textColourOffId,  text);
-        setColour (juce::TextButton::textColourOnId,   juce::Colours::white);
+        setColour (juce::TextButton::textColourOnId,   juce::Colour (0xff1a1306));
 
         setColour (juce::PopupMenu::backgroundColourId,            toolbarLow);
         setColour (juce::PopupMenu::textColourId,                  text);

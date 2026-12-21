@@ -578,9 +578,12 @@ void GroupBox::paint (juce::Graphics& g)
     const auto r = getLocalBounds().toFloat().reduced (1.5f);
     constexpr float corner = 11.0f;
 
-    // soft shadow below the panel
-    g.setColour (juce::Colours::black.withAlpha (0.35f));
-    g.fillRoundedRectangle (r.translated (0.0f, 1.5f).expanded (0.5f), corner);
+    // raised panel: layered shadow below / right
+    for (int i = 0; i < 5; ++i)
+    {
+        g.setColour (juce::Colours::black.withAlpha (0.16f));
+        g.fillRoundedRectangle (r.translated (0.0f, 1.0f + 0.9f * (float) i).expanded (0.4f * (float) i), corner);
+    }
 
     // body
     g.setGradientFill (vertical (panel, panelLow, r));
@@ -603,8 +606,13 @@ void GroupBox::paint (juce::Graphics& g)
     g.drawLine (r.getX() + 1.0f, lineY + 1.0f, r.getRight() - 1.0f, lineY + 1.0f, 1.0f);
 
     // bevelled edge: light at the top, dark at the bottom
-    g.setGradientFill (vertical (outline.brighter (0.35f), outlineDark, r));
-    g.drawRoundedRectangle (r, corner, 1.3f);
+    g.setGradientFill (vertical (outline.brighter (0.9f), outlineDark, r));
+    g.drawRoundedRectangle (r, corner, 1.4f);
+
+    // inner highlight just inside the top edge (the panel catches light)
+    g.setGradientFill (vertical (juce::Colours::white.withAlpha (0.16f), juce::Colours::white.withAlpha (0.0f),
+                                 r.reduced (1.5f).withHeight (corner * 2.0f)));
+    g.drawRoundedRectangle (r.reduced (1.5f), corner - 1.5f, 1.0f);
 
     g.setColour (textDim);
     g.setFont (font (fontCaption, true));
@@ -633,14 +641,14 @@ void LogoText::paint (juce::Graphics& g)
 {
     const auto r = getLocalBounds().toFloat();
 
-    g.setFont (theme::font (theme::fontLogo));
+    g.setFont (theme::font (theme::fontLogo, true));
 
     // embossed: dark shadow below, light edge above, text in between
     g.setColour (juce::Colours::black.withAlpha (0.8f));
     g.drawText (text, r.translated (0.0f, 2.0f), juce::Justification::centred, true);
     g.setColour (juce::Colours::white.withAlpha (0.10f));
     g.drawText (text, r.translated (0.0f, -1.0f), juce::Justification::centred, true);
-    g.setColour (theme::textFaint.withMultipliedBrightness (0.75f));
+    g.setColour (theme::textDim.withMultipliedBrightness (0.80f));
     g.drawText (text, r, juce::Justification::centred, true);
 }
 
