@@ -605,14 +605,7 @@ void GroupBox::paint (juce::Graphics& g)
     g.setColour (juce::Colours::white.withAlpha (0.07f));
     g.drawLine (r.getX() + 1.0f, lineY + 1.0f, r.getRight() - 1.0f, lineY + 1.0f, 1.0f);
 
-    // bevelled edge: light at the top, dark at the bottom
-    g.setGradientFill (vertical (outline.brighter (0.9f), outlineDark, r));
-    g.drawRoundedRectangle (r, corner, 1.4f);
-
-    // inner highlight just inside the top edge (the panel catches light)
-    g.setGradientFill (vertical (juce::Colours::white.withAlpha (0.16f), juce::Colours::white.withAlpha (0.0f),
-                                 r.reduced (1.5f).withHeight (corner * 2.0f)));
-    g.drawRoundedRectangle (r.reduced (1.5f), corner - 1.5f, 1.0f);
+    // (no outline: the raised look comes from the shadow and the gradient)
 
     g.setColour (textDim);
     g.setFont (font (fontCaption));

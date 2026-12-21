@@ -26,8 +26,8 @@ inline const juce::Colour inset       { 0xff060607 };   // black inset fields
 // knobs and switches
 inline const juce::Colour knobLight   { 0xff5d626b };   // bevel ring, lit side
 inline const juce::Colour knobDark    { 0xff08090a };   // bevel ring, shadow side
-inline const juce::Colour knobFaceHi  { 0xff3b3e45 };   // face centre (lit)
-inline const juce::Colour knobFaceLo  { 0xff0c0d0f };   // face edge
+inline const juce::Colour knobFaceHi  { 0xff1f2730 };   // face centre (lit)
+inline const juce::Colour knobFaceLo  { 0xff121820 };   // face edge
 inline const juce::Colour track       { 0xff23262b };   // inactive arc / switch track
 inline const juce::Colour accent      { 0xffffbf00 };   // active arc, selected button, caret
 inline const juce::Colour accentDark  { 0xffb28600 };
@@ -43,7 +43,7 @@ inline constexpr float fontLabel   = 21.0f;     // parameter names and values
 inline constexpr float fontCaption = 20.0f;     // group captions
 inline constexpr float fontButton  = 21.0f;     // toolbar buttons, preset field, menus
 inline constexpr float fontTitle   = 23.0f;     // plugin name in the toolbar
-inline constexpr float fontLogo    = 62.5f;     // manufacturer text
+inline constexpr float fontLogo    = 70.0f;     // manufacturer text
 
 // size of the GUI in logical pixels; the whole GUI is scaled when the window is resized
 inline constexpr int baseWidth     = 1008;
