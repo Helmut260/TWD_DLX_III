@@ -615,7 +615,7 @@ void GroupBox::paint (juce::Graphics& g)
     g.drawRoundedRectangle (r.reduced (1.5f), corner - 1.5f, 1.0f);
 
     g.setColour (textDim);
-    g.setFont (font (fontCaption, true));
+    g.setFont (font (fontCaption));
     g.drawText (caption, juce::Rectangle<float> (r.getX(), lineY + 1.0f, r.getWidth(), (float) captionHeight - 1.0f),
                 juce::Justification::centred, true);
 }
@@ -641,7 +641,7 @@ void LogoText::paint (juce::Graphics& g)
 {
     const auto r = getLocalBounds().toFloat();
 
-    g.setFont (theme::font (theme::fontLogo, true));
+    g.setFont (theme::font (theme::fontLogo));
 
     // embossed: dark shadow below, light edge above, text in between
     g.setColour (juce::Colours::black.withAlpha (0.8f));

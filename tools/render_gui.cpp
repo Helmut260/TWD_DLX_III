@@ -20,7 +20,7 @@ int main (int argc, char** argv)
 
     if (argc > 2)
         editor->setSize (juce::jmax (100, juce::String (argv[2]).getIntValue()),
-                         juce::roundToInt (juce::String (argv[2]).getIntValue() * 440.0 / 936.0));
+                         juce::roundToInt (juce::String (argv[2]).getIntValue() * 440.0 / 1008.0));
 
     const char* names[] = { "main", "options", "main_cd" };
 

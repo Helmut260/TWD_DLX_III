@@ -10,13 +10,13 @@
 namespace gui::theme
 {
 // surfaces
-inline const juce::Colour window      { 0xff0c0f13 };   // window background (bottom)
-inline const juce::Colour windowTop   { 0xff171b20 };   // window background (top)
-inline const juce::Colour toolbar     { 0xff1d2228 };   // toolbar strip (top)
-inline const juce::Colour toolbarLow  { 0xff13171c };   // toolbar strip (bottom)
-inline const juce::Colour panel       { 0xff171d24 };   // group box (top)
-inline const juce::Colour panelLow    { 0xff0d1115 };   // group box (bottom)
-inline const juce::Colour captionBar  { 0xff10141a };   // darker strip with the group caption
+inline const juce::Colour window      { 0xff121820 };   // window background (bottom)
+inline const juce::Colour windowTop   { 0xff1f2730 };   // window background (top)
+inline const juce::Colour toolbar     { 0xff252d37 };   // toolbar strip (top)
+inline const juce::Colour toolbarLow  { 0xff1b222b };   // toolbar strip (bottom)
+inline const juce::Colour panel       { 0xff1f2730 };   // group box (top)
+inline const juce::Colour panelLow    { 0xff121820 };   // group box (bottom)
+inline const juce::Colour captionBar  { 0xff0e141a };   // darker strip with the group caption
 inline const juce::Colour outline     { 0xff343940 };   // light bevel edge
 inline const juce::Colour outlineDark { 0xff050506 };   // dark bevel edge
 inline const juce::Colour field       { 0xff202429 };   // buttons
@@ -29,9 +29,9 @@ inline const juce::Colour knobDark    { 0xff08090a };   // bevel ring, shadow si
 inline const juce::Colour knobFaceHi  { 0xff3b3e45 };   // face centre (lit)
 inline const juce::Colour knobFaceLo  { 0xff0c0d0f };   // face edge
 inline const juce::Colour track       { 0xff23262b };   // inactive arc / switch track
-inline const juce::Colour accent      { 0xfff29a3b };   // active arc, selected button, caret
-inline const juce::Colour accentDark  { 0xffb8681a };
-inline const juce::Colour accentLight { 0xffffb766 };
+inline const juce::Colour accent      { 0xffffbf00 };   // active arc, selected button, caret
+inline const juce::Colour accentDark  { 0xffb28600 };
+inline const juce::Colour accentLight { 0xffffd466 };
 
 // text
 inline const juce::Colour text        { 0xfff2f4f7 };
@@ -39,14 +39,14 @@ inline const juce::Colour textDim     { 0xffc3c9d2 };
 inline const juce::Colour textFaint   { 0xff7e8691 };
 
 // font sizes (logical pixels)
-inline constexpr float fontLabel   = 17.0f;     // parameter names and values
-inline constexpr float fontCaption = 16.0f;     // group captions
-inline constexpr float fontButton  = 17.0f;     // toolbar buttons, preset field, menus
+inline constexpr float fontLabel   = 21.0f;     // parameter names and values
+inline constexpr float fontCaption = 20.0f;     // group captions
+inline constexpr float fontButton  = 21.0f;     // toolbar buttons, preset field, menus
 inline constexpr float fontTitle   = 23.0f;     // plugin name in the toolbar
-inline constexpr float fontLogo    = 50.0f;     // manufacturer text
+inline constexpr float fontLogo    = 62.5f;     // manufacturer text
 
 // size of the GUI in logical pixels; the whole GUI is scaled when the window is resized
-inline constexpr int baseWidth     = 936;
+inline constexpr int baseWidth     = 1008;
 inline constexpr int baseHeight    = 440;
 inline constexpr int toolbarHeight = 52;
 

@@ -101,7 +101,7 @@ private:
 class GroupBox : public juce::Component
 {
 public:
-    static constexpr int cellWidth = 96, captionHeight = 30, paddingX = 8;
+    static constexpr int cellWidth = 104, captionHeight = 30, paddingX = 8;
 
     explicit GroupBox (const juce::String& captionText) : caption (captionText) {}
 
