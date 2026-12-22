@@ -97,11 +97,11 @@ private:
 };
 
 //==============================================================================
-/** Bevelled box around a row of controls with a caption at the bottom. */
+/** Controls in a rounded pocket (a little lower than the page, bevelled walls) with the caption below it. */
 class GroupBox : public juce::Component
 {
 public:
-    static constexpr int cellWidth = 104, captionHeight = 30, paddingX = 8;
+    static constexpr int cellWidth = 90, captionHeight = 30, paddingX = 8;
 
     explicit GroupBox (const juce::String& captionText) : caption (captionText) {}
 
@@ -112,6 +112,8 @@ public:
     void resized() override;
 
 private:
+    juce::Rectangle<float> getPocketBounds() const;
+
     juce::String caption;
     std::vector<std::unique_ptr<ParamControl>> controls;
 };

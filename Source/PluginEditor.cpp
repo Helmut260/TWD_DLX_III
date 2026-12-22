@@ -185,10 +185,10 @@ void TwdDlxEditor::buildMainPage()
     addControl (preamp, IDs::qm,     "Q",       Style::knob, gui::qFormat());
 
     auto& splitter = mainPage.addGroup ("Phase Splitter");
-    masterControl = &addControl (splitter, IDs::master, "LTP Master", Style::knob, gui::numberFormat (" %"));
+    masterControl = &addControl (splitter, IDs::master, "Master", Style::knob, gui::numberFormat (" %"));
     addControl (splitter, IDs::mode,   "Circuit",    Style::knob);
 
-    // LTP Master only has an effect in the LTP circuit (choice index 2): grey it out otherwise
+    // Master only has an effect in the LTP circuit (choice index 2): grey it out otherwise
     modeAttachment = std::make_unique<juce::ParameterAttachment> (*proc.apvts.getParameter (IDs::mode),
                                                                   [this] (float v) { masterControl->setActive (v > 1.5f); });
     modeAttachment->sendInitialUpdate();
