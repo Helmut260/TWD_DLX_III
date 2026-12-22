@@ -127,7 +127,7 @@ void TwdDlxEditor::buildToolbar()
     content.addAndMakeVisible (nameLabel);
     nameLabel.setText (plugininfo::name, juce::dontSendNotification);
     nameLabel.setFont (font (fontTitle, true));
-    nameLabel.setColour (juce::Label::textColourId, text);
+    nameLabel.setColour (juce::Label::textColourId, warm);
     nameLabel.setInterceptsMouseClicks (false, false);
 
     content.addAndMakeVisible (presetSelector);

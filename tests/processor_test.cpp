@@ -48,7 +48,7 @@ static void testGui (TwdDlxAudioProcessor& proc)
     CHECK (ed != nullptr, "createEditor() did not return a TwdDlxEditor");
     if (ed == nullptr) return;
 
-    CHECK (ed->getWidth() == 882 && ed->getHeight() == 440, "unexpected editor size %d x %d", ed->getWidth(), ed->getHeight());
+    CHECK (ed->getWidth() == 882 && ed->getHeight() == 432, "unexpected editor size %d x %d", ed->getWidth(), ed->getHeight());
 
     // every parameter has a control
     for (auto* p : proc.getParameters())
@@ -120,6 +120,42 @@ static void testGui (TwdDlxAudioProcessor& proc)
         CHECK (near (paramValue (proc, IDs::vol), 50.0f + 7.5f), "shift drag 105 px: expected 57.5, got %f", paramValue (proc, IDs::vol));
     }
 
+    // on-screen keypad: click on the value text opens it, digits + OK commit, a tap outside cancels
+    {
+        setParam (proc, IDs::vol, 50.0f);
+        const juce::Point<float> valuePos (vol->getWidth() * 0.5f, (vol->getHeight() - 118) / 2 + 24 + 3 + 62 + 3 + 13.0f);
+
+        vol->mouseDown (makeEvent (*vol, valuePos));
+        vol->mouseUp   (makeEvent (*vol, valuePos));
+        auto* kp = vol->getKeypad();
+        CHECK (kp != nullptr, "keypad did not open");
+
+        if (kp != nullptr)
+        {
+            kp->keyPressed (juce::KeyPress ('3', {}, '3'));
+            kp->keyPressed (juce::KeyPress ('5', {}, '5'));
+            kp->keyPressed (juce::KeyPress (juce::KeyPress::returnKey));
+            CHECK (near (paramValue (proc, IDs::vol), 35.0f), "keypad 35 + OK: got %f", paramValue (proc, IDs::vol));
+            CHECK (vol->getKeypad() == nullptr, "keypad did not close after OK");
+        }
+
+        vol->mouseDown (makeEvent (*vol, valuePos));
+        vol->mouseUp   (makeEvent (*vol, valuePos));
+        kp = vol->getKeypad();
+        CHECK (kp != nullptr, "keypad did not open (2)");
+
+        if (kp != nullptr)
+        {
+            kp->keyPressed (juce::KeyPress ('9', {}, '9'));
+            kp->mouseDown (makeEvent (*kp, { 2.0f, 2.0f }));          // tap outside the keypad panel
+            CHECK (near (paramValue (proc, IDs::vol), 35.0f), "tap outside must cancel: got %f", paramValue (proc, IDs::vol));
+            CHECK (vol->getKeypad() == nullptr, "keypad did not close after a tap outside");
+        }
+
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (30);
+        setParam (proc, IDs::vol, 50.0f);
+    }
+
     // numeric entry is rounded to the parameter resolution and clamped
     CHECK (vol->commitText ("2,7"), "commitText 2,7 rejected");
     CHECK (near (paramValue (proc, IDs::vol), 2.5f), "typed 2,7: expected 2.5, got %f", paramValue (proc, IDs::vol));
@@ -141,7 +177,7 @@ static void testGui (TwdDlxAudioProcessor& proc)
     CHECK (near (paramValue (proc, IDs::qp), 6.0f), "typed Q 2: expected 6 dB, got %f", paramValue (proc, IDs::qp));
 
     // window size is stored in the state and restored
-    ed->setSize (1200, 599);
+    ed->setSize (1200, 588);
     CHECK ((int) proc.apvts.state.getProperty ("uiWidth") == 1200, "window width not stored");
     base.reset();
     std::unique_ptr<juce::AudioProcessorEditor> again (proc.createEditor());

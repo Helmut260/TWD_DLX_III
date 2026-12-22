@@ -12,8 +12,8 @@ namespace gui::theme
 // surfaces
 inline const juce::Colour window      { 0xff182838 };   // window background (bottom)
 inline const juce::Colour windowTop   { 0xff283848 };   // window background (top)
-inline const juce::Colour toolbar     { 0xff203040 };   // toolbar strip (top)
-inline const juce::Colour toolbarLow  { 0xff182430 };   // toolbar strip (bottom)
+inline const juce::Colour toolbar     { 0xff283848 };   // toolbar strip (top)
+inline const juce::Colour toolbarLow  { 0xff283848 };   // toolbar strip (bottom)
 inline const juce::Colour panel       { 0xff283848 };   // = windowTop: background, knob faces and group floors share one colour
 inline const juce::Colour panelLow    { 0xff182838 };   // = window
 inline const juce::Colour captionBar  { 0xff182838 };   // darker strip with the group caption
@@ -21,6 +21,7 @@ inline const juce::Colour outline     { 0xff343940 };   // light bevel edge
 inline const juce::Colour outlineDark { 0xff050506 };   // dark bevel edge
 inline const juce::Colour field       { 0xff202429 };   // buttons
 inline const juce::Colour fieldHover  { 0xff2c3138 };
+inline const juce::Colour warm        { 0xffffe0c0 };   // RGB (255, 224, 192): logo, plugin name, group captions
 inline const juce::Colour inset       { 0xff060607 };   // black inset fields
 
 // knobs and switches
@@ -47,7 +48,7 @@ inline constexpr float fontLogo    = 70.0f;     // manufacturer text
 
 // size of the GUI in logical pixels; the whole GUI is scaled when the window is resized
 inline constexpr int baseWidth     = 882;
-inline constexpr int baseHeight    = 440;
+inline constexpr int baseHeight    = 432;
 inline constexpr int toolbarHeight = 52;
 
 inline constexpr const char* typeface = "Segoe UI";     // falls back to the system default if missing

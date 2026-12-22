@@ -27,9 +27,10 @@ C++ port of the JSFX *TWD DLX III* by Helmut Keller Audio.
   *Save preset as...* and *Open preset folder*. Presets are XML files (`.twdpreset`) in
   `Documents\Helmut Keller Audio\TWD DLX III\Presets`; the name of the current preset is saved with the project.
 * **Knobs**: drag up/down (or left/right) to change, `Shift` = fine; **mouse wheel** = exactly one parameter step
-  per notch; **double click** = default value; **click on the value text** = type a number (decimal comma and `k`
-  for kHz are understood, the value is rounded to the parameter resolution); for *Circuit* a click on the text opens
-  a menu.
+  per notch; **double click** = default value; **click on the value text** = on-screen number pad (mouse, pen,
+  touch; a keyboard works too). It shows a preview of the rounded value; `OK` applies it, `X`, `Esc` or a tap outside
+  the pad cancels. Decimal comma and `k` for kHz are understood, the value is rounded to the parameter resolution.
+  For *Circuit* a click on the text opens a menu.
 * The window can be resized (fixed aspect ratio); the size is stored in the project.
 * **Master** (LTP Master) is greyed out (and ignores the mouse) unless *Circuit* is *LTP*; its value is kept.
 * *About* and the Explorer window of *Open preset folder* are brought in front of the host window

@@ -27,14 +27,16 @@ ParamFormat numberFormat (const juce::String& unit);   // "12.5 dB", "50 %"
 ParamFormat frequencyFormat();                          // parameter in dBHz, shown as "630 Hz" / "1.25 kHz"
 ParamFormat qFormat();                                  // parameter in dB, shown as the ISO 266 Q value
 
+class KeypadOverlay;
+
 //==============================================================================
 /** One parameter: name on top, knob (or switch) in the middle, value text below.
 
     Mouse:  drag vertically (or horizontally) = change, Shift = fine
             wheel         = exactly one parameter step per notch
             double click  = default value
-            click on the value text = type a number (rounded to the parameter step) or, for
-            choice parameters, pick from a menu */
+            click on the value text = on-screen keypad (also works with pen / touch; the keyboard
+            works too; a tap outside cancels) or, for choice parameters, pick from a menu */
 class ParamControl : public juce::Component
 {
 public:
@@ -53,6 +55,9 @@ public:
 
     /** applies typed text (rounded to the parameter step, clamped to the range) */
     bool commitText (const juce::String& text);
+    /** the open on-screen keypad (nullptr if none) - used by the tests */
+    juce::Component* getKeypad() const noexcept;
+
     /** moves by exactly `numSteps` parameter steps */
     void stepBy (int numSteps);
     void resetToDefault();
@@ -73,8 +78,8 @@ private:
     void paintToggle (juce::Graphics&) const;
     float snap (float v) const;
     bool hasValueAction() const noexcept   { return choiceParam != nullptr || format.fromText != nullptr; }
-    void beginTextEntry();
-    void finishTextEntry (bool commit);
+    void showKeypad();
+    void closeKeypad (bool commit, const juce::String& text);
     void showChoiceMenu();
 
     juce::RangedAudioParameter& param;
@@ -91,7 +96,7 @@ private:
     bool dragging = false, pressedOnValue = false, hover = false, active = true;
 
     juce::Rectangle<int> nameRect, graphicRect, valueRect;
-    std::unique_ptr<juce::TextEditor> editor;
+    std::unique_ptr<KeypadOverlay> keypad;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParamControl)
 };
@@ -101,7 +106,7 @@ private:
 class GroupBox : public juce::Component
 {
 public:
-    static constexpr int cellWidth = 90, captionHeight = 30, paddingX = 8;
+    static constexpr int cellWidth = 90, captionHeight = 30, paddingX = 8, captionLift = 4;   // captionLift: caption sits this much closer to the border
 
     explicit GroupBox (const juce::String& captionText) : caption (captionText) {}
 
@@ -135,7 +140,7 @@ private:
 class ParamPage : public juce::Component
 {
 public:
-    static constexpr int margin = 14, gap = 12;
+    static constexpr int margin = 14, bottomMargin = 10, gap = 8;
 
     /** width > 0: fixed width in pixels; width <= 0 (or no component): flexible, shares the free space */
     struct Item { juce::Component* component = nullptr; int width = 0; };
