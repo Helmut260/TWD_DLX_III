@@ -63,9 +63,19 @@ Linux: `~/.vst3`) or set `COPY_PLUGIN_AFTER_BUILD TRUE` in `CMakeLists.txt`.
 ### GitHub Actions
 
 `.github/workflows/build.yml` builds the **Windows VST3** on every push / pull request (Actions tab -> run ->
-*Artifacts*: `TWD_DLX_III-Windows-VST3`), then builds and runs the tests (a failing test does not stop the plugin
-from being produced; see the log of the step). Pushing a tag like `v1.1.0` additionally creates a GitHub release with
-the zipped plugin. macOS / Linux builds are not part of the workflow, the CMake project itself still builds there.
+*Artifacts*: `TWD_DLX_III-Windows-VST3`). The tests run in a second job *in parallel* (a failing test is shown in
+the run, but does not stop the plugin from being produced). Pushing a tag like `v1.1.0` additionally creates a
+GitHub release with the zipped plugin. macOS / Linux builds are not part of the workflow, the CMake project
+itself still builds there.
+
+Why it is fast:
+
+* only the JUCE modules that are really used are compiled (`juce_audio_processors`, `juce_gui_basics`),
+* the build folder is cached between runs (normally only the changed files are compiled; the first run after a
+  change of `CMakeLists.txt` is slow again),
+* link time optimisation is off for normal builds and on for release tags (`-DTWD_ENABLE_LTO=ON/OFF`; the DSP
+  core is a single translation unit and does not gain from it),
+* the files of a target are compiled in parallel (`/MP`), a newer push cancels the run of the older one.
 
 Tests (no plugin host needed):
 

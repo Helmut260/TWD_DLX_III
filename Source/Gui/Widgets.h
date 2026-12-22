@@ -163,6 +163,8 @@ public:
         if (newText != text) { text = newText; repaint(); }
     }
 
+    const juce::String& getText() const noexcept   { return text; }
+
     void paintButton (juce::Graphics&, bool isMouseOver, bool isButtonDown) override;
 
 private:

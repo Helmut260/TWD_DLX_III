@@ -7,35 +7,81 @@ on:
   pull_request:
   workflow_dispatch:
 
+# a newer push cancels the run of the previous one (not for release tags)
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: 4
+  # Link time optimisation makes the link step slow and is only used for release tags (v*)
+  USE_LTO: ${{ startsWith(github.ref, 'refs/tags/v') && 'ON' || 'OFF' }}
+
 jobs:
+  # ---------------------------------------------------------------------------
+  # The plugin. Everything that is not needed for it (tests) runs in the second job in parallel.
+  # ---------------------------------------------------------------------------
   build:
     name: Windows VST3
     runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+
+      # The build folder (JUCE sources and the compiled JUCE modules) is kept between runs, so that
+      # normally only the few changed source files are compiled. Release tags always build from scratch.
+      - name: Restore build cache
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/cache@v5
+        with:
+          path: build
+          key: build-vst3-${{ hashFiles('CMakeLists.txt') }}-${{ github.run_id }}
+          restore-keys: |
+            build-vst3-${{ hashFiles('CMakeLists.txt') }}-
 
       - name: Configure
-        run: cmake -B build -DTWD_BUILD_TESTS=ON
+        run: cmake -B build -DTWD_ENABLE_LTO=${{ env.USE_LTO }}
 
-      # the plugin first: a problem in the tests must never prevent the plugin from being built
       - name: Build VST3
-        run: cmake --build build --config Release --target TWD_DLX_III_VST3 --parallel 2
+        run: cmake --build build --config Release --target TWD_DLX_III_VST3
 
       - name: Upload VST3
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: TWD_DLX_III-Windows-VST3
           path: build/TWD_DLX_III_artefacts/Release/VST3/*.vst3
           if-no-files-found: error
 
-      # DSP tests, plugin wrapper and GUI control tests (does not fail the workflow, see the log)
-      - name: Build and run tests
-        continue-on-error: true
-        run: |
-          cmake --build build --config Release --target dsp_smoke_test TWD_processor_test --parallel 2
-          ctest --test-dir build -C Release --output-on-failure
+  # ---------------------------------------------------------------------------
+  # DSP tests, plugin wrapper tests and GUI control tests. A failure here is shown in the run, but it does
+  # not make the whole workflow fail.
+  # ---------------------------------------------------------------------------
+  tests:
+    name: Tests
+    runs-on: windows-latest
+    continue-on-error: true
 
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Restore build cache
+        uses: actions/cache@v5
+        with:
+          path: build
+          key: build-tests-${{ hashFiles('CMakeLists.txt') }}-${{ github.run_id }}
+          restore-keys: |
+            build-tests-${{ hashFiles('CMakeLists.txt') }}-
+
+      - name: Configure
+        run: cmake -B build -DTWD_BUILD_TESTS=ON -DTWD_ENABLE_LTO=OFF
+
+      - name: Build tests
+        run: cmake --build build --config Release --target dsp_smoke_test TWD_processor_test
+
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+  # ---------------------------------------------------------------------------
   release:
     name: Release
     needs: build
@@ -44,7 +90,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: TWD_DLX_III-Windows-VST3
           path: vst3
@@ -52,6 +98,6 @@ jobs:
       - name: Zip
         run: cd vst3 && zip -qr ../TWD_DLX_III-Windows-VST3.zip .
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: TWD_DLX_III-Windows-VST3.zip

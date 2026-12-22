@@ -252,6 +252,15 @@ void TwdDlxEditor::valueTreePropertyChanged (juce::ValueTree& tree, const juce::
         triggerAsyncUpdate();
 }
 
+void TwdDlxEditor::valueTreeRedirected (juce::ValueTree& tree)
+{
+    // Loading a preset or a host state calls AudioProcessorValueTreeState::replaceState(), which does not change
+    // the properties of the old state tree but replaces the whole tree. That is only reported here - without this
+    // the preset field kept showing an old name.
+    if (tree == proc.apvts.state)
+        triggerAsyncUpdate();
+}
+
 void TwdDlxEditor::handleAsyncUpdate()
 {
     updatePresetText();
@@ -353,7 +362,9 @@ void TwdDlxEditor::handlePresetMenu (int result)
 
 void TwdDlxEditor::loadPresetFile (const juce::File& file)
 {
-    if (! proc.loadPreset (file))
+    if (proc.loadPreset (file))
+        updatePresetText();
+    else
         juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Load preset",
                                                 "This is not a valid preset file:\n" + file.getFullPathName());
 }

@@ -163,6 +163,49 @@ static void testGui (TwdDlxAudioProcessor& proc)
     CHECK (near (paramValue (proc, IDs::bass), 77.5f), "preset: bass expected 77.5, got %f", paramValue (proc, IDs::bass));
     CHECK (near (paramValue (proc, IDs::mode), 0.0f), "preset: mode expected 0, got %f", paramValue (proc, IDs::mode));
 
+    // the preset field must follow the loaded preset (loadPreset() replaces the whole state tree, which does
+    // not report a property change - regression test for a field that kept showing an old name)
+    {
+        const auto tmp = juce::File::getSpecialLocation (juce::File::tempDirectory);
+        const auto fileA = tmp.getChildFile ("twd_test_A.twdpreset");
+        const auto fileB = tmp.getChildFile ("twd_test_B.twdpreset");
+
+        CHECK (proc.savePreset (fileA) && proc.savePreset (fileB), "savePreset A/B failed");
+
+        std::unique_ptr<juce::AudioProcessorEditor> presetEditorBase (proc.createEditor());
+        auto* pe = dynamic_cast<TwdDlxEditor*> (presetEditorBase.get());
+        CHECK (pe != nullptr, "createEditor() failed");
+        if (pe == nullptr) return;
+
+        auto pump = [] { juce::MessageManager::getInstance()->runDispatchLoopUntil (60); };
+
+        CHECK (proc.loadPreset (fileA), "loadPreset A failed");
+        pump();
+        CHECK (pe->getPresetText() == "twd_test_A", "preset field after loading A: '%s'", pe->getPresetText().toRawUTF8());
+
+        CHECK (proc.loadPreset (fileB), "loadPreset B failed");
+        pump();
+        CHECK (pe->getPresetText() == "twd_test_B", "preset field after loading B: '%s'", pe->getPresetText().toRawUTF8());
+
+        CHECK (proc.loadPreset (fileA), "loadPreset A (again) failed");
+        pump();
+        CHECK (pe->getPresetText() == "twd_test_A", "preset field after loading A again: '%s'", pe->getPresetText().toRawUTF8());
+
+        // a host restoring its saved state does the same
+        juce::MemoryBlock block;
+        proc.apvts.state.setProperty ("presetName", "From host", nullptr);
+        proc.getStateInformation (block);
+        CHECK (proc.loadPreset (fileB), "loadPreset B (3) failed");
+        pump();
+        proc.setStateInformation (block.getData(), (int) block.getSize());
+        pump();
+        CHECK (pe->getPresetText() == "From host", "preset field after setStateInformation: '%s'", pe->getPresetText().toRawUTF8());
+
+        presetEditorBase.reset();
+        fileA.deleteFile();
+        fileB.deleteFile();
+    }
+
     const auto bad = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("twd_bad_preset.twdpreset");
     bad.replaceWithText ("<html/>");
     CHECK (! proc.loadPreset (bad), "invalid preset must be rejected");

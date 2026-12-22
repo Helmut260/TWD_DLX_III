@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 option(TWD_BUILD_TESTS "Build the standalone DSP smoke tests (no JUCE needed)" OFF)
+option(TWD_ENABLE_LTO  "Link time optimisation of the plugin (much slower to link; the DSP core is one translation unit and gains nothing from it)" ON)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
@@ -24,6 +25,11 @@ string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" TWD_ARCH)
 set(TWD_IS_X86_64 FALSE)
 if(TWD_ARCH MATCHES "x86_64|amd64|x64")
     set(TWD_IS_X86_64 TRUE)
+endif()
+
+# Visual Studio generator: compile the files of one target in parallel (Ninja does that on its own)
+if(MSVC AND CMAKE_GENERATOR MATCHES "Visual Studio")
+    add_compile_options(/MP)
 endif()
 
 if(MSVC)
@@ -110,14 +116,20 @@ target_compile_definitions(TWD_DLX_III PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0)
 
+# Only the modules that are really used (audio_utils would also compile audio_devices, audio_formats and
+# gui_extra, which makes the build several minutes slower).
 target_link_libraries(TWD_DLX_III
     PRIVATE
         twd_dsp
-        juce::juce_audio_utils
+        juce::juce_audio_processors
+        juce::juce_gui_basics
     PUBLIC
         juce::juce_recommended_config_flags
-        juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+if(TWD_ENABLE_LTO)
+    target_link_libraries(TWD_DLX_III PUBLIC juce::juce_recommended_lto_flags)
+endif()
 
 #------------------------------------------------------------------------------
 # Headless tests of the plugin (layouts, mono/stereo, state, presets, GUI controls) and a tool that
@@ -130,10 +142,12 @@ if(TWD_BUILD_TESTS)
         target_compile_definitions(${tool} PRIVATE
             JUCE_WEB_BROWSER=0
             JUCE_USE_CURL=0
+            JUCE_MODAL_LOOPS_PERMITTED=1      # the tests pump the message loop (MessageManager::runDispatchLoopUntil)
             JucePlugin_Name="TWD_DLX_III")
         target_link_libraries(${tool} PRIVATE
             twd_dsp
-            juce::juce_audio_utils
+            juce::juce_audio_processors
+            juce::juce_gui_basics
             juce::juce_recommended_config_flags)
     endforeach()
 

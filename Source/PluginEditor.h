@@ -27,6 +27,9 @@ public:
     /** the control of a parameter (nullptr if there is none); used by the tests */
     gui::ParamControl* findControl (const juce::String& paramID) const;
 
+    /** the text shown in the preset field; used by the tests */
+    juce::String getPresetText() const   { return presetSelector.getText(); }
+
 private:
     struct Content : juce::Component
     {
@@ -46,6 +49,7 @@ private:
     void updatePresetText();
 
     void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override;
+    void valueTreeRedirected (juce::ValueTree&) override;
     void handleAsyncUpdate() override;
 
     /** After "Open preset folder": the Explorer window can open behind a host window that is always on top;
