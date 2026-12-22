@@ -16,10 +16,10 @@ public:
         setColour (juce::ResizableWindow::backgroundColourId, window);
         setColour (juce::DocumentWindow::textColourId, text);
 
-        setColour (juce::TextButton::buttonColourId,   field);
+        setColour (juce::TextButton::buttonColourId,   juce::Colour (0xff203040));
         setColour (juce::TextButton::buttonOnColourId, accent);
-        setColour (juce::TextButton::textColourOffId,  text);
-        setColour (juce::TextButton::textColourOnId,   juce::Colour (0xff1a1306));
+        setColour (juce::TextButton::textColourOffId,  juce::Colours::white);
+        setColour (juce::TextButton::textColourOnId,   juce::Colours::black);
 
         setColour (juce::PopupMenu::backgroundColourId,            toolbarLow);
         setColour (juce::PopupMenu::textColourId,                  text);
@@ -49,8 +49,8 @@ public:
         constexpr float corner = 7.0f;
 
         const bool on = button.getToggleState();
-        auto top = on ? accentLight.withMultipliedBrightness (0.85f) : field.brighter (0.25f);
-        auto bot = on ? accentDark : field.darker (0.35f);
+        auto top = on ? accentLight.withMultipliedBrightness (0.85f) : juce::Colour (0xff283848);
+        auto bot = on ? accentDark : juce::Colour (0xff182838);
 
         if (isMouseOver && ! on)  { top = top.brighter (0.15f); bot = bot.brighter (0.15f); }
         if (isButtonDown)         { std::swap (top, bot); }
@@ -83,7 +83,7 @@ public:
         g.restoreState();
     }
 
-    juce::Font getTextButtonFont (juce::TextButton&, int) override { return theme::font (theme::fontButton, true); }
+    juce::Font getTextButtonFont (juce::TextButton&, int) override { return theme::font (theme::fontButton); }
     juce::Font getPopupMenuFont() override                         { return theme::font (theme::fontButton); }
 };
 } // namespace gui

@@ -270,28 +270,10 @@ void ParamControl::paintKnob (juce::Graphics& g) const
                                              knobDark, body.getRight(), body.getBottom(), false));
     g.fillEllipse (body);
 
-    // face: radial gradient with the light source at the top left
+    // face: completely flat, one solid colour (mean of the background gradient)
     const auto face = body.reduced (2.6f);
-    g.setGradientFill (juce::ColourGradient (hover ? knobFaceHi.brighter (0.15f) : knobFaceHi,
-                                             face.getX() + face.getWidth() * 0.32f, face.getY() + face.getHeight() * 0.25f,
-                                             knobFaceLo,
-                                             face.getRight(), face.getBottom(), true));
+    g.setColour (hover ? juce::Colour (0xff203040).brighter (0.15f) : juce::Colour (0xff203040));
     g.fillEllipse (face);
-
-    // specular highlight at the top left (light comes from the top left)
-    {
-        juce::Path clip;
-        clip.addEllipse (face);
-        g.saveState();
-        g.reduceClipRegion (clip, {});
-
-        const auto gloss = juce::Rectangle<float> (face.getWidth() * 0.78f, face.getHeight() * 0.62f)
-                               .withCentre ({ face.getX() + face.getWidth() * 0.36f, face.getY() + face.getHeight() * 0.30f });
-        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.20f), gloss.getCentreX(), gloss.getCentreY() - gloss.getHeight() * 0.1f,
-                                                 juce::Colours::white.withAlpha (0.0f), gloss.getRight(), gloss.getBottom(), true));
-        g.fillEllipse (gloss);
-        g.restoreState();
-    }
 
     // thin dark edge of the face
     g.setColour (juce::Colours::black.withAlpha (0.6f));
