@@ -106,12 +106,12 @@ private:
 class GroupBox : public juce::Component
 {
 public:
-    static constexpr int cellWidth = 90, captionHeight = 30, paddingX = 8, captionLift = 4;   // captionLift: caption sits this much closer to the border
+    static constexpr int cellWidth = 90, captionHeight = 30, paddingX = 8, captionLift = 4, extraX = 4, extraY = 4;   // captionLift: caption sits this much closer to the border
 
     explicit GroupBox (const juce::String& captionText) : caption (captionText) {}
 
     ParamControl& add (std::unique_ptr<ParamControl> control);
-    int getPreferredWidth() const noexcept   { return (int) controls.size() * cellWidth + 2 * paddingX; }
+    int getPreferredWidth() const noexcept   { return (int) controls.size() * cellWidth + 2 * paddingX + 2 * extraX; }
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -140,7 +140,7 @@ private:
 class ParamPage : public juce::Component
 {
 public:
-    static constexpr int margin = 14, bottomMargin = 10, gap = 8;
+    static constexpr int margin = 6, topMargin = 12, bottomMargin = 6, hGap = 0, vGap = 0;
 
     /** width > 0: fixed width in pixels; width <= 0 (or no component): flexible, shares the free space */
     struct Item { juce::Component* component = nullptr; int width = 0; };

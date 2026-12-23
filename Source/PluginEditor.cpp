@@ -150,12 +150,13 @@ void TwdDlxEditor::buildToolbar()
 
     // left to right: name | preset selector | Main Options | ... | About
     constexpr int y = 10, h = 32, buttonW = 92;
-    int x = 20;
-    nameLabel.setBounds (x, 0, 170, toolbarHeight);          x += 182;
+    nameLabel.setBorderSize ({ 0, 0, 0, 0 });                // the text starts exactly at the given x
+    nameLabel.setBounds (21, 0, 170, toolbarHeight);
+    int x = 202;
     presetSelector.setBounds (x, y, 270, h);                 x += 270 + 28;
     mainButton.setBounds (x, y, buttonW, h);
     optionsButton.setBounds (x + buttonW, y, buttonW, h);
-    aboutButton.setBounds (baseWidth - 20 - buttonW, y, buttonW, h);
+    aboutButton.setBounds (baseWidth - 16 - buttonW, y, buttonW, h);
 
     updatePresetText();
 }

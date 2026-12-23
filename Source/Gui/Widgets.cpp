@@ -337,9 +337,9 @@ void ParamControl::paintToggle (juce::Graphics& g) const
     const auto thumb = juce::Rectangle<float> (x, trackR.getY() + 2.5f, d, d);
 
     dropShadowEllipse (g, thumb, 1.8f, 1.8f, 0.6f);
-    g.setGradientFill (juce::ColourGradient (hover ? juce::Colour (0xff6a6f78) : juce::Colour (0xff565b64),
+    g.setGradientFill (juce::ColourGradient (hover ? juce::Colour (0xff283848).brighter (0.25f) : juce::Colour (0xff283848),
                                              thumb.getX() + d * 0.33f, thumb.getY() + d * 0.25f,
-                                             juce::Colour (0xff0b0c0e), thumb.getRight(), thumb.getBottom(), true));
+                                             juce::Colour (0xff182838), thumb.getRight(), thumb.getBottom(), true));
     g.fillEllipse (thumb);
     g.setColour (juce::Colours::white.withAlpha (0.18f));
     g.fillEllipse (thumb.reduced (d * 0.22f, d * 0.22f).withHeight (d * 0.28f).translated (0.0f, -d * 0.12f));
@@ -819,7 +819,7 @@ ParamControl& GroupBox::add (std::unique_ptr<ParamControl> control)
 
 juce::Rectangle<float> GroupBox::getPocketBounds() const
 {
-    return getLocalBounds().toFloat().withTrimmedBottom ((float) captionHeight).reduced (2.0f);
+    return getLocalBounds().toFloat().reduced ((float) extraX, (float) extraY).withTrimmedBottom ((float) captionHeight).reduced (2.0f);
 }
 
 void GroupBox::paint (juce::Graphics& g)
@@ -892,7 +892,7 @@ void GroupBox::paint (juce::Graphics& g)
     g.setColour (warm);                                           // same colour as the logo and the plugin name
     g.setFont (font (fontCaption));
     g.drawText (caption,
-                juce::Rectangle<float> (0.0f, (float) (getHeight() - captionHeight - captionLift), (float) getWidth(), (float) captionHeight),
+                juce::Rectangle<float> (0.0f, (float) (getHeight() - extraY - captionHeight - captionLift), (float) getWidth(), (float) captionHeight),
                 juce::Justification::centred, true);
 }
 
@@ -957,7 +957,7 @@ void ParamPage::layoutRow (juce::Rectangle<int> area, const std::vector<Item>& i
         else                                              ++flexCount;
     }
 
-    const int gaps  = juce::jmax (0, (int) items.size() - 1) * gap;
+    const int gaps  = juce::jmax (0, (int) items.size() - 1) * hGap;
     const int flexW = flexCount > 0 ? juce::jmax (0, (area.getWidth() - fixedTotal - gaps) / flexCount) : 0;
 
     int x = area.getX();
@@ -969,17 +969,17 @@ void ParamPage::layoutRow (juce::Rectangle<int> area, const std::vector<Item>& i
         if (item.component != nullptr)
             item.component->setBounds (x, area.getY(), w, area.getHeight());
 
-        x += w + gap;
+        x += w + hGap;
     }
 }
 
 void ParamPage::resized()
 {
-    auto area = getLocalBounds().reduced (margin, 0).withTrimmedTop (margin).withTrimmedBottom (bottomMargin);
-    const int rowHeight = (area.getHeight() - gap) / 2;
+    auto area = getLocalBounds().reduced (margin, 0).withTrimmedTop (topMargin).withTrimmedBottom (bottomMargin);
+    const int rowHeight = (area.getHeight() - vGap) / 2;
 
     layoutRow (area.removeFromTop (rowHeight), rows[0]);
-    area.removeFromTop (gap);
+    area.removeFromTop (vGap);
     layoutRow (area.removeFromTop (rowHeight), rows[1]);
 }
 

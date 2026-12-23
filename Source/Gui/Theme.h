@@ -40,15 +40,15 @@ inline const juce::Colour textDim     { 0xffc3c9d2 };
 inline const juce::Colour textFaint   { 0xff7e8691 };
 
 // font sizes (logical pixels)
-inline constexpr float fontLabel   = 20.0f;     // parameter names and values
-inline constexpr float fontCaption = 20.0f;     // group captions
+inline constexpr float fontLabel   = 21.0f;     // parameter names and values
+inline constexpr float fontCaption = 21.0f;     // group captions
 inline constexpr float fontButton  = 21.0f;     // toolbar buttons, preset field, menus
 inline constexpr float fontTitle   = 24.0f;     // plugin name in the toolbar
 inline constexpr float fontLogo    = 70.0f;     // manufacturer text
 
 // size of the GUI in logical pixels; the whole GUI is scaled when the window is resized
-inline constexpr int baseWidth     = 882;
-inline constexpr int baseHeight    = 432;
+inline constexpr int baseWidth     = 870;
+inline constexpr int baseHeight    = 434;
 inline constexpr int toolbarHeight = 52;
 
 inline constexpr const char* typeface = "Segoe UI";     // falls back to the system default if missing
