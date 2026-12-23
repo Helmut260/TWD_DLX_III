@@ -18,44 +18,15 @@ namespace
         return s;
     }
 
-    // The unit is part of the parameter text (so a host shows e.g. "12.5 dB" in its automation lane). The label (VST3
-    // "units") is kept as well, because dropping it made Gig Performer stop following changes made in the plugin GUI.
-
-    // number (decimal comma allowed) in front of / without a unit text; false if there is no digit
-    bool parseLeadingNumber (const juce::String& text, double& number)
-    {
-        const auto t = text.trim().replaceCharacter (',', '.');
-        const auto digits = t.retainCharacters ("+-.0123456789");
-
-        if (! digits.containsAnyOf ("0123456789"))
-            return false;
-
-        number = digits.getDoubleValue();
-        return true;
-    }
-
     // frequency / Q knobs are stored in "dBHz" (20 * log10 (f)) and shown rounded to ISO 266
-    juce::AudioParameterFloatAttributes isoAttributes (bool isFrequency, const juce::String& unit)
+    juce::AudioParameterFloatAttributes isoAttributes (const juce::String& unit)
     {
         return juce::AudioParameterFloatAttributes()
             .withLabel (unit)
-            .withStringFromValueFunction ([isFrequency] (float v, int)
+            .withStringFromValueFunction ([] (float v, int) { return trimmed (hk::iso266 (v), 3); })
+            .withValueFromStringFunction ([] (const juce::String& text)
             {
-                const double f = hk::iso266 (v);
-                if (! isFrequency)  return trimmed (f, 3);                                  // Q: no unit
-                return f >= 1000.0 ? trimmed (f / 1000.0, 3) + " kHz" : trimmed (f, 3) + " Hz";
-            })
-            .withValueFromStringFunction ([isFrequency] (const juce::String& text)
-            {
-                double f = 0.0;
-
-                if (! parseLeadingNumber (text, f))
-                    return 0.0f;
-
-                // a frequency typed without unit below 20 can only mean kHz (the lowest frequency is 20 Hz)
-                if (isFrequency && (text.containsIgnoreCase ("k") || (! text.containsIgnoreCase ("hz") && f < 20.0)))
-                    f *= 1000.0;
-
+                const double f = text.getDoubleValue();
                 return f > 0.0 ? (float) (20.0 * std::log10 (f)) : 0.0f;
             });
     }
@@ -64,19 +35,12 @@ namespace
                                                           float lo, float hi, float step, float def,
                                                           const juce::String& unit)
     {
-        const juce::String suffix = unit.isEmpty() ? juce::String() : " " + unit;
-
         return std::make_unique<juce::AudioParameterFloat> (
             juce::ParameterID { id, kParamVersion }, name,
             juce::NormalisableRange<float> (lo, hi, step), def,
             juce::AudioParameterFloatAttributes()
                 .withLabel (unit)
-                .withStringFromValueFunction ([suffix] (float v, int) { return trimmed (v, 2) + suffix; })
-                .withValueFromStringFunction ([] (const juce::String& text)
-                {
-                    double v = 0.0;
-                    return parseLeadingNumber (text, v) ? (float) v : 0.0f;
-                }));
+                .withStringFromValueFunction ([] (float v, int) { return trimmed (v, 2); }));
     }
 
     std::unique_ptr<juce::AudioParameterFloat> makeIsoFloat (const char* id, const juce::String& name,
@@ -85,7 +49,7 @@ namespace
     {
         return std::make_unique<juce::AudioParameterFloat> (
             juce::ParameterID { id, kParamVersion }, name,
-            juce::NormalisableRange<float> (lo, hi, step), def, isoAttributes (unit == "Hz", unit));
+            juce::NormalisableRange<float> (lo, hi, step), def, isoAttributes (unit));
     }
 }
 
