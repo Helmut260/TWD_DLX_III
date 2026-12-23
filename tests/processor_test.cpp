@@ -120,6 +120,34 @@ static void testGui (TwdDlxAudioProcessor& proc)
         CHECK (near (paramValue (proc, IDs::vol), 50.0f + 7.5f), "shift drag 105 px: expected 57.5, got %f", paramValue (proc, IDs::vol));
     }
 
+    // what a host sees when the user operates the plugin GUI: gesture start, value changes, gesture end
+    {
+        struct Spy : juce::AudioProcessorParameter::Listener
+        {
+            int values = 0, begins = 0, ends = 0;
+            void parameterValueChanged (int, float) override { ++values; }
+            void parameterGestureChanged (int, bool starting) override { (starting ? begins : ends)++; }
+        } spy;
+
+        auto* volParam = proc.apvts.getParameter (IDs::vol);
+        volParam->addListener (&spy);
+        setParam (proc, IDs::vol, 50.0f);
+        spy = {};
+
+        const auto c = vol->getLocalBounds().getCentre().toFloat();
+        vol->mouseWheelMove (makeEvent (*vol, c), notch);                      // wheel: one complete gesture
+        CHECK (spy.begins == 1 && spy.ends == 1 && spy.values >= 1,
+               "host notification for wheel: begin %d, changes %d, end %d", spy.begins, spy.values, spy.ends);
+
+        spy = {};
+        vol->mouseDoubleClick (makeEvent (*vol, c, 2));
+        CHECK (spy.begins == 1 && spy.ends == 1 && spy.values >= 1,
+               "host notification for double click: begin %d, changes %d, end %d", spy.begins, spy.values, spy.ends);
+
+        volParam->removeListener (&spy);
+        setParam (proc, IDs::vol, 50.0f);
+    }
+
     // on-screen keypad: click on the value text opens it, digits + OK commit, a tap outside cancels
     {
         setParam (proc, IDs::vol, 50.0f);

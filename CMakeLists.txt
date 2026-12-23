@@ -83,6 +83,7 @@ FetchContent_MakeAvailable(JUCE)
 juce_add_plugin(TWD_DLX_III
     COMPANY_NAME                "Helmut Keller Audio"
     PRODUCT_NAME                "TWD DLX III"
+    BUNDLE_ID                   com.helmutkelleraudio.twddlx3
     PLUGIN_MANUFACTURER_CODE    Hkau
     PLUGIN_CODE                 Twd3
     VERSION                     ${PROJECT_VERSION}
@@ -110,7 +111,12 @@ set(TWD_PLUGIN_SOURCES
 
 target_sources(TWD_DLX_III PRIVATE ${TWD_PLUGIN_SOURCES})
 
+# VST3 parameter IDs: by default JUCE derives a hash from each parameter name, "legacy" IDs are simply 0, 1, 2 ...
+# (the parameter index). Some hosts only follow parameter changes made in the plugin window with such IDs.
+option(TWD_LEGACY_PARAM_IDS "Use index based VST3 parameter IDs" ON)
+
 target_compile_definitions(TWD_DLX_III PUBLIC
+    JUCE_FORCE_USE_LEGACY_PARAM_IDS=$<BOOL:${TWD_LEGACY_PARAM_IDS}>
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
