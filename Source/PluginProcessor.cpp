@@ -18,8 +18,8 @@ namespace
         return s;
     }
 
-    // The unit is part of the parameter text (so a host shows e.g. "12.5 dB" in its automation lane) and the label
-    // stays empty, otherwise hosts that append the label themselves would show the unit twice.
+    // The unit is part of the parameter text (so a host shows e.g. "12.5 dB" in its automation lane). The label (VST3
+    // "units") is kept as well, because dropping it made Gig Performer stop following changes made in the plugin GUI.
 
     // number (decimal comma allowed) in front of / without a unit text; false if there is no digit
     bool parseLeadingNumber (const juce::String& text, double& number)
@@ -35,9 +35,10 @@ namespace
     }
 
     // frequency / Q knobs are stored in "dBHz" (20 * log10 (f)) and shown rounded to ISO 266
-    juce::AudioParameterFloatAttributes isoAttributes (bool isFrequency)
+    juce::AudioParameterFloatAttributes isoAttributes (bool isFrequency, const juce::String& unit)
     {
         return juce::AudioParameterFloatAttributes()
+            .withLabel (unit)
             .withStringFromValueFunction ([isFrequency] (float v, int)
             {
                 const double f = hk::iso266 (v);
@@ -69,6 +70,7 @@ namespace
             juce::ParameterID { id, kParamVersion }, name,
             juce::NormalisableRange<float> (lo, hi, step), def,
             juce::AudioParameterFloatAttributes()
+                .withLabel (unit)
                 .withStringFromValueFunction ([suffix] (float v, int) { return trimmed (v, 2) + suffix; })
                 .withValueFromStringFunction ([] (const juce::String& text)
                 {
@@ -83,7 +85,7 @@ namespace
     {
         return std::make_unique<juce::AudioParameterFloat> (
             juce::ParameterID { id, kParamVersion }, name,
-            juce::NormalisableRange<float> (lo, hi, step), def, isoAttributes (unit == "Hz"));
+            juce::NormalisableRange<float> (lo, hi, step), def, isoAttributes (unit == "Hz", unit));
     }
 }
 

@@ -331,7 +331,7 @@ int main()
     auto* gin = proc.apvts.getParameter (TwdDlxAudioProcessor::IDs::gin);
     CHECK (gin->getText (gin->convertTo0to1 (-6.5f), 20) == "-6.5 dB", "gain text: %s", gin->getText (gin->convertTo0to1 (-6.5f), 20).toRawUTF8());
     CHECK (std::abs (gin->getValueForText ("3,5 dB") - gin->convertTo0to1 (3.5f)) < 1e-4f, "gain text input");
-    CHECK (gin->getLabel().isEmpty(), "label must be empty (unit is part of the text)");
+    CHECK (gin->getLabel() == "dB", "label (VST3 units) must stay \"dB\"");
     auto* vol = proc.apvts.getParameter (TwdDlxAudioProcessor::IDs::vol);
     CHECK (vol->getText (vol->convertTo0to1 (50.0f), 20) == "50 %", "volume text");
     auto* qm = proc.apvts.getParameter (TwdDlxAudioProcessor::IDs::qm);
