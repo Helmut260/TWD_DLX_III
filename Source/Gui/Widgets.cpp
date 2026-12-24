@@ -207,7 +207,7 @@ bool ParamControl::commitText (const juce::String& text)
 void ParamControl::resized()
 {
     // name, knob and value form one block that is centred vertically in the widget
-    constexpr int nameH = 24, valueH = 26, graphicH = 62, gap = 3;
+    constexpr int nameH = 26, valueH = 28, graphicH = 62, gap = 3;
     const auto b = getLocalBounds();
     const int total = nameH + gap + graphicH + gap + valueH;
     const int top = juce::jmax (0, (b.getHeight() - total) / 2);
@@ -590,10 +590,10 @@ public:
         auto textArea = displayRect.reduced (10, 4);
         auto previewArea = textArea.removeFromBottom (textArea.getHeight() * 38 / 100);
 
-        g.setFont (font (fontLabel * 1.25f));
+        g.setFont (font (26.0f));
         if (fresh)
         {
-            const int w = juce::jmin (textArea.getWidth(), juce::GlyphArrangement::getStringWidthInt (font (fontLabel * 1.25f), text) + 12);
+            const int w = juce::jmin (textArea.getWidth(), juce::GlyphArrangement::getStringWidthInt (font (26.0f), text) + 12);
             g.setColour (accent.withAlpha (0.40f));
             g.fillRect (textArea.withSizeKeepingCentre (w, textArea.getHeight() - 4));
         }
@@ -603,7 +603,7 @@ public:
         if (! fresh && text.isNotEmpty())
         {
             g.setColour (accentLight);
-            g.setFont (font (fontLabel * 0.9f));
+            g.setFont (font (19.0f));
             g.drawText (preview (text), previewArea, juce::Justification::centred, true);
         }
     }

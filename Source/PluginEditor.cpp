@@ -149,14 +149,14 @@ void TwdDlxEditor::buildToolbar()
     aboutButton.onClick = [this] { showAbout(); };
 
     // left to right: name | preset selector | Main Options | ... | About
-    constexpr int y = 10, h = 32, buttonW = 92;
+    constexpr int y = 10, h = 32, buttonW = 82, presetW = 240, edge = 21;   // edge: name and About button have the same distance to the window border
     nameLabel.setBorderSize ({ 0, 0, 0, 0 });                // the text starts exactly at the given x
-    nameLabel.setBounds (21, 0, 170, toolbarHeight);
+    nameLabel.setBounds (edge, 0, 170, toolbarHeight);
     int x = 202;
-    presetSelector.setBounds (x, y, 270, h);                 x += 270 + 28;
+    presetSelector.setBounds (x, y, presetW, h);             x += presetW + 28;
     mainButton.setBounds (x, y, buttonW, h);
     optionsButton.setBounds (x + buttonW, y, buttonW, h);
-    aboutButton.setBounds (baseWidth - 16 - buttonW, y, buttonW, h);
+    aboutButton.setBounds (baseWidth - edge - buttonW, y, buttonW, h);
 
     updatePresetText();
 }

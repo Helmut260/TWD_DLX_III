@@ -106,7 +106,7 @@ private:
 class GroupBox : public juce::Component
 {
 public:
-    static constexpr int cellWidth   = 80;   // width of one control
+    static constexpr int cellWidth   = 86;   // width of one control
     static constexpr int gap         = 6;    // free space between the group edge and the pocket (left, right, top)
     static constexpr int padX        = 6;    // free space between the pocket walls and the first / last control
     static constexpr int captionHeight = 30; // strip below the pocket for the caption
@@ -144,7 +144,7 @@ private:
 class ParamPage : public juce::Component
 {
 public:
-    static constexpr int margin = 6, topMargin = 12, bottomMargin = 6, hGap = 0, vGap = 0;
+    static constexpr int margin = 10, topMargin = 12, bottomMargin = 6, hGap = 0, vGap = 0;
 
     /** width > 0: fixed width in pixels; width <= 0 (or no component): flexible, shares the free space */
     struct Item { juce::Component* component = nullptr; int width = 0; };

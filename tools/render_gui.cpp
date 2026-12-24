@@ -7,6 +7,17 @@ int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
 
+    // Segoe UI only exists on Windows. For previews on other systems a metrically similar font can be given with
+    // the environment variable TWD_PREVIEW_FONT (path to a .ttf, e.g. Selawik, Microsoft's open Segoe UI substitute).
+    if (const auto path = juce::SystemStats::getEnvironmentVariable ("TWD_PREVIEW_FONT", {}); path.isNotEmpty())
+    {
+        juce::MemoryBlock data;
+
+        if (juce::File (path).loadFileAsData (data))
+            juce::LookAndFeel::getDefaultLookAndFeel().setDefaultSansSerifTypeface (
+                juce::Typeface::createSystemTypefaceFor (data.getData(), data.getSize()));
+    }
+
     const auto outDir = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile (argv[1])
                                  : juce::File::getCurrentWorkingDirectory();
     outDir.createDirectory();
@@ -20,7 +31,7 @@ int main (int argc, char** argv)
 
     if (argc > 2)
         editor->setSize (juce::jmax (100, juce::String (argv[2]).getIntValue()),
-                         juce::roundToInt (juce::String (argv[2]).getIntValue() * 434.0 / 780.0));
+                         juce::roundToInt (juce::String (argv[2]).getIntValue() * 434.0 / 842.0));
 
     const char* names[] = { "main", "options", "main_cd" };
 
@@ -51,7 +62,7 @@ int main (int argc, char** argv)
         if (c != nullptr)
         {
             const auto now = juce::Time::getCurrentTime();
-            const juce::Point<float> pos (c->getWidth() * 0.5f, (c->getHeight() - 118) / 2 + 24 + 3 + 62 + 3 + 13.0f);
+            const juce::Point<float> pos (c->getWidth() * 0.5f, (c->getHeight() - 122) / 2 + 26 + 3 + 62 + 3 + 14.0f);
             juce::MouseEvent e (juce::Desktop::getInstance().getMainMouseSource(), pos, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
                                 c, c, now, pos, now, 1, false);
             c->mouseDown (e);

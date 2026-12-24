@@ -48,7 +48,7 @@ static void testGui (TwdDlxAudioProcessor& proc)
     CHECK (ed != nullptr, "createEditor() did not return a TwdDlxEditor");
     if (ed == nullptr) return;
 
-    CHECK (ed->getWidth() == 780 && ed->getHeight() == 434, "unexpected editor size %d x %d", ed->getWidth(), ed->getHeight());
+    CHECK (ed->getWidth() == 842 && ed->getHeight() == 434, "unexpected editor size %d x %d", ed->getWidth(), ed->getHeight());
 
     // every parameter has a control
     for (auto* p : proc.getParameters())
@@ -151,7 +151,7 @@ static void testGui (TwdDlxAudioProcessor& proc)
     // on-screen keypad: click on the value text opens it, digits + OK commit, a tap outside cancels
     {
         setParam (proc, IDs::vol, 50.0f);
-        const juce::Point<float> valuePos (vol->getWidth() * 0.5f, (vol->getHeight() - 118) / 2 + 24 + 3 + 62 + 3 + 13.0f);
+        const juce::Point<float> valuePos (vol->getWidth() * 0.5f, (vol->getHeight() - 122) / 2 + 26 + 3 + 62 + 3 + 14.0f);
 
         vol->mouseDown (makeEvent (*vol, valuePos));
         vol->mouseUp   (makeEvent (*vol, valuePos));
@@ -205,7 +205,7 @@ static void testGui (TwdDlxAudioProcessor& proc)
     CHECK (near (paramValue (proc, IDs::qp), 6.0f), "typed Q 2: expected 6 dB, got %f", paramValue (proc, IDs::qp));
 
     // window size is stored in the state and restored
-    ed->setSize (1200, 668);
+    ed->setSize (1200, 619);
     CHECK ((int) proc.apvts.state.getProperty ("uiWidth") == 1200, "window width not stored");
     base.reset();
     std::unique_ptr<juce::AudioProcessorEditor> again (proc.createEditor());
