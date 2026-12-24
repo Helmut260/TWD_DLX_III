@@ -111,9 +111,9 @@ set(TWD_PLUGIN_SOURCES
 
 target_sources(TWD_DLX_III PRIVATE ${TWD_PLUGIN_SOURCES})
 
-# VST3 parameter IDs: by default JUCE derives a hash from each parameter name, "legacy" IDs are simply 0, 1, 2 ...
-# (the parameter index). Some hosts only follow parameter changes made in the plugin window with such IDs.
-option(TWD_LEGACY_PARAM_IDS "Use index based VST3 parameter IDs" ON)
+# VST3 parameter IDs: by default JUCE derives a hash from each parameter name (stable even if parameters are inserted),
+# "legacy" IDs are simply 0, 1, 2 ... (the parameter index). Not needed - kept only as an option.
+option(TWD_LEGACY_PARAM_IDS "Use index based VST3 parameter IDs" OFF)
 
 target_compile_definitions(TWD_DLX_III PUBLIC
     JUCE_FORCE_USE_LEGACY_PARAM_IDS=$<BOOL:${TWD_LEGACY_PARAM_IDS}>
