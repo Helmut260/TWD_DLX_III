@@ -819,7 +819,7 @@ ParamControl& GroupBox::add (std::unique_ptr<ParamControl> control)
 
 juce::Rectangle<float> GroupBox::getPocketBounds() const
 {
-    return getLocalBounds().toFloat().reduced ((float) extraX, (float) extraY).withTrimmedBottom ((float) captionHeight).reduced (2.0f);
+    return getLocalBounds().toFloat().reduced ((float) gap).withTrimmedBottom ((float) captionHeight);
 }
 
 void GroupBox::paint (juce::Graphics& g)
@@ -892,7 +892,7 @@ void GroupBox::paint (juce::Graphics& g)
     g.setColour (warm);                                           // same colour as the logo and the plugin name
     g.setFont (font (fontCaption));
     g.drawText (caption,
-                juce::Rectangle<float> (0.0f, (float) (getHeight() - extraY - captionHeight - captionLift), (float) getWidth(), (float) captionHeight),
+                juce::Rectangle<float> (0.0f, (float) (getHeight() - gap - captionHeight - captionLift), (float) getWidth(), (float) captionHeight),
                 juce::Justification::centred, true);
 }
 
@@ -901,7 +901,7 @@ void GroupBox::resized()
     if (controls.empty())
         return;
 
-    auto inner = getPocketBounds().toNearestInt().reduced (paddingX - 2, 0);
+    auto inner = getPocketBounds().toNearestInt().reduced (padX, 0);
     inner.removeFromTop (6);
     inner.removeFromBottom (4);
 

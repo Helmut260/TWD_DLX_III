@@ -106,12 +106,16 @@ private:
 class GroupBox : public juce::Component
 {
 public:
-    static constexpr int cellWidth = 90, captionHeight = 30, paddingX = 8, captionLift = 4, extraX = 4, extraY = 4;   // captionLift: caption sits this much closer to the border
+    static constexpr int cellWidth   = 80;   // width of one control
+    static constexpr int gap         = 6;    // free space between the group edge and the pocket (left, right, top)
+    static constexpr int padX        = 6;    // free space between the pocket walls and the first / last control
+    static constexpr int captionHeight = 30; // strip below the pocket for the caption
+    static constexpr int captionLift = 2;    // the caption text sits this much higher in that strip
 
     explicit GroupBox (const juce::String& captionText) : caption (captionText) {}
 
     ParamControl& add (std::unique_ptr<ParamControl> control);
-    int getPreferredWidth() const noexcept   { return (int) controls.size() * cellWidth + 2 * paddingX + 2 * extraX; }
+    int getPreferredWidth() const noexcept   { return (int) controls.size() * cellWidth + 2 * (gap + padX); }
 
     void paint (juce::Graphics&) override;
     void resized() override;

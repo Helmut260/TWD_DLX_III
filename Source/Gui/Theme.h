@@ -47,7 +47,7 @@ inline constexpr float fontTitle   = 24.0f;     // plugin name in the toolbar
 inline constexpr float fontLogo    = 70.0f;     // manufacturer text
 
 // size of the GUI in logical pixels; the whole GUI is scaled when the window is resized
-inline constexpr int baseWidth     = 870;
+inline constexpr int baseWidth     = 780;
 inline constexpr int baseHeight    = 434;
 inline constexpr int toolbarHeight = 52;
 
