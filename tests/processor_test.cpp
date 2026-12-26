@@ -151,7 +151,7 @@ static void testGui (TwdDlxAudioProcessor& proc)
     // on-screen keypad: click on the value text opens it, digits + OK commit, a tap outside cancels
     {
         setParam (proc, IDs::vol, 50.0f);
-        const juce::Point<float> valuePos (vol->getWidth() * 0.5f, (vol->getHeight() - 122) / 2 + 26 + 3 + 62 + 3 + 14.0f);
+        const juce::Point<float> valuePos (vol->getWidth() * 0.5f, (vol->getHeight() - 124) / 2 + 28 + 2 + 64 + 2 + 14.0f);
 
         vol->mouseDown (makeEvent (*vol, valuePos));
         vol->mouseUp   (makeEvent (*vol, valuePos));

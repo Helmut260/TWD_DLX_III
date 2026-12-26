@@ -31,9 +31,9 @@ inline const juce::Colour textDim     { 0xffc3c9d2 };
 
 // font sizes (logical pixels)
 inline constexpr float fontLabel   = 24.0f;     // parameter names and values
-inline constexpr float fontCaption = 21.0f;     // group captions
+inline constexpr float fontCaption = 24.0f;     // group captions
 inline constexpr float fontButton  = 24.0f;     // toolbar buttons, preset field, menus
-inline constexpr float fontTitle   = 24.0f;     // plugin name in the toolbar
+inline constexpr float fontTitle   = 32.0f;     // plugin name in the toolbar
 inline constexpr float fontLogo    = 70.0f;     // manufacturer text
 
 // size of the GUI in logical pixels; the whole GUI is scaled when the window is resized

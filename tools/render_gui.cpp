@@ -62,7 +62,7 @@ int main (int argc, char** argv)
         if (c != nullptr)
         {
             const auto now = juce::Time::getCurrentTime();
-            const juce::Point<float> pos (c->getWidth() * 0.5f, (c->getHeight() - 122) / 2 + 26 + 3 + 62 + 3 + 14.0f);
+            const juce::Point<float> pos (c->getWidth() * 0.5f, (c->getHeight() - 124) / 2 + 28 + 2 + 64 + 2 + 14.0f);
             juce::MouseEvent e (juce::Desktop::getInstance().getMainMouseSource(), pos, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
                                 c, c, now, pos, now, 1, false);
             c->mouseDown (e);

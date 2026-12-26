@@ -151,8 +151,9 @@ void TwdDlxEditor::buildToolbar()
     // left to right: name | preset selector | Main Options | ... | About
     constexpr int y = 10, h = 32, buttonW = 82, presetW = 240, edge = 21;   // edge: name and About button have the same distance to the window border
     nameLabel.setBorderSize ({ 0, 0, 0, 0 });                // the text starts exactly at the given x
-    nameLabel.setBounds (edge, 0, 170, toolbarHeight);
-    int x = 202;
+    const int nameW = juce::GlyphArrangement::getStringWidthInt (font (fontTitle, true), plugininfo::name) + 4;
+    nameLabel.setBounds (edge, 0, nameW, toolbarHeight);
+    int x = edge + nameW + 40;
     presetSelector.setBounds (x, y, presetW, h);             x += presetW + 28;
     mainButton.setBounds (x, y, buttonW, h);
     optionsButton.setBounds (x + buttonW, y, buttonW, h);

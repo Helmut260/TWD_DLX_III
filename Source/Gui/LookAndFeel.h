@@ -3,6 +3,7 @@
 #pragma once
 
 #include "Theme.h"
+#include "ButtonPaint.h"
 
 namespace gui
 {
@@ -43,44 +44,9 @@ public:
     void drawButtonBackground (juce::Graphics& g, juce::Button& button, const juce::Colour&,
                                bool isMouseOver, bool isButtonDown) override
     {
-        using namespace theme;
-
-        const auto r = button.getLocalBounds().toFloat().reduced (0.5f);
-        constexpr float corner = 7.0f;
-
-        const bool on = button.getToggleState();
-        auto top = on ? accentLight.withMultipliedBrightness (0.85f) : juce::Colour (0xff283848);
-        auto bot = on ? accentDark : juce::Colour (0xff182838);
-
-        if (isMouseOver && ! on)  { top = top.brighter (0.15f); bot = bot.brighter (0.15f); }
-        if (isButtonDown)         { std::swap (top, bot); }
-
-        const bool cl = button.isConnectedOnLeft(),  cr = button.isConnectedOnRight();
-        const bool ct = button.isConnectedOnTop(),   cb = button.isConnectedOnBottom();
-
-        juce::Path p;
-        p.addRoundedRectangle (r.getX(), r.getY(), r.getWidth(), r.getHeight(), corner, corner,
-                               ! (cl || ct), ! (cr || ct), ! (cl || cb), ! (cr || cb));
-
-        // soft drop shadow
-        g.setColour (juce::Colours::black.withAlpha (0.35f));
-        g.fillPath (p, juce::AffineTransform::translation (0.0f, 1.5f));
-
-        g.setGradientFill (juce::ColourGradient (top, 0.0f, r.getY(), bot, 0.0f, r.getBottom(), false));
-        g.fillPath (p);
-
-        // bevel: light edge on top, dark edge below
-        g.saveState();
-        g.reduceClipRegion (button.getLocalBounds().removeFromTop (button.getHeight() / 2));
-        g.setColour (juce::Colours::white.withAlpha (on ? 0.35f : 0.16f));
-        g.strokePath (p, juce::PathStrokeType (1.0f));
-        g.restoreState();
-
-        g.saveState();
-        g.reduceClipRegion (button.getLocalBounds().removeFromBottom (button.getHeight() / 2));
-        g.setColour (juce::Colours::black.withAlpha (0.65f));
-        g.strokePath (p, juce::PathStrokeType (1.0f));
-        g.restoreState();
+        drawGatewayButton (g, button.getLocalBounds(), button.getToggleState(), isMouseOver, isButtonDown,
+                           button.isConnectedOnLeft(), button.isConnectedOnRight(),
+                           button.isConnectedOnTop(),  button.isConnectedOnBottom());
     }
 
     juce::Font getTextButtonFont (juce::TextButton&, int) override { return theme::font (theme::fontButton); }

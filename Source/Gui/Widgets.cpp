@@ -1,5 +1,6 @@
 #include "Widgets.h"
 #include "../dsp/HkCommon.h"
+#include "ButtonPaint.h"
 
 namespace gui
 {
@@ -207,7 +208,7 @@ bool ParamControl::commitText (const juce::String& text)
 void ParamControl::resized()
 {
     // name, knob and value form one block that is centred vertically in the widget
-    constexpr int nameH = 26, valueH = 28, graphicH = 62, gap = 3;
+    constexpr int nameH = 28, valueH = 28, graphicH = 64, gap = 2;
     const auto b = getLocalBounds();
     const int total = nameH + gap + graphicH + gap + valueH;
     const int top = juce::jmax (0, (b.getHeight() - total) / 2);
@@ -242,7 +243,7 @@ void ParamControl::paintKnob (juce::Graphics& g) const
 
     const auto area   = graphicRect.toFloat();
     const auto centre = area.getCentre();
-    const float radius = juce::jmin (area.getWidth() - 10.0f, area.getHeight(), 62.0f) * 0.5f;
+    const float radius = juce::jmin (area.getWidth() - 10.0f, area.getHeight(), 64.0f) * 0.5f;
 
     const float norm  = param.convertTo0to1 (value);
     const float angle = startAngle + norm * (endAngle - startAngle);
@@ -305,44 +306,12 @@ void ParamControl::paintKnob (juce::Graphics& g) const
 
 void ParamControl::paintToggle (juce::Graphics& g) const
 {
-    using namespace theme;
-
-    constexpr float w = 44.0f, h = 24.0f;
-    const auto centre = graphicRect.toFloat().getCentre();
-    const auto trackR = juce::Rectangle<float> (w, h).withCentre (centre);
+    // a button without text: 64 x 32, the same look as the buttons in the toolbar
+    const auto button = juce::Rectangle<int> (64, 32).withCentre (graphicRect.getCentre());
     const bool on = param.convertTo0to1 (value) > 0.5f;
+    const bool down = hover && isMouseButtonDown();
 
-    // outer rim (light below, as for an inset)
-    g.setColour (juce::Colours::white.withAlpha (0.10f));
-    g.fillRoundedRectangle (trackR.translated (0.0f, 1.0f).expanded (0.5f), h * 0.5f);
-
-    // inset track
-    if (on)
-        g.setGradientFill (vertical (accentDark.darker (0.25f), accent, trackR));
-    else
-        g.setGradientFill (vertical (juce::Colour (0xff050506), juce::Colour (0xff1c1f23), trackR));
-    g.fillRoundedRectangle (trackR, h * 0.5f);
-
-    // inner shadow at the top
-    g.setGradientFill (vertical (juce::Colours::black.withAlpha (0.55f), juce::Colours::black.withAlpha (0.0f),
-                                 trackR.withHeight (h * 0.55f)));
-    g.fillRoundedRectangle (trackR.reduced (1.0f, 0.0f).withHeight (h * 0.55f), h * 0.3f);
-
-    g.setColour (juce::Colours::black.withAlpha (0.8f));
-    g.drawRoundedRectangle (trackR, h * 0.5f, 1.0f);
-
-    // sphere thumb
-    const float d = h - 5.0f;
-    const float x = on ? trackR.getRight() - 2.5f - d : trackR.getX() + 2.5f;
-    const auto thumb = juce::Rectangle<float> (x, trackR.getY() + 2.5f, d, d);
-
-    dropShadowEllipse (g, thumb, 1.8f, 1.8f, 0.6f);
-    g.setGradientFill (juce::ColourGradient (hover ? juce::Colour (0xff283848).brighter (0.25f) : juce::Colour (0xff283848),
-                                             thumb.getX() + d * 0.33f, thumb.getY() + d * 0.25f,
-                                             juce::Colour (0xff182838), thumb.getRight(), thumb.getBottom(), true));
-    g.fillEllipse (thumb);
-    g.setColour (juce::Colours::white.withAlpha (0.18f));
-    g.fillEllipse (thumb.reduced (d * 0.22f, d * 0.22f).withHeight (d * 0.28f).translated (0.0f, -d * 0.12f));
+    drawGatewayButton (g, button, on, hover, down);
 }
 
 //------------------------------------------------------------------------------
@@ -358,6 +327,7 @@ void ParamControl::mouseMove (const juce::MouseEvent& e)
 
 void ParamControl::mouseDown (const juce::MouseEvent& e)
 {
+    repaint();                                                       // pressed look of the on/off button
     pressedOnValue = valueRect.contains (e.getPosition()) && hasValueAction();
     dragging = false;
 }
@@ -579,7 +549,7 @@ public:
 
         // title and display
         g.setColour (warm);
-        g.setFont (font (fontCaption));
+        g.setFont (font (21.0f));
         g.drawText (caption, titleRect, juce::Justification::centred, true);
 
         g.setColour (inset);
@@ -830,7 +800,7 @@ void GroupBox::paint (juce::Graphics& g)
     // pocket has exactly the colour of the page. Light comes from the top left at 45 degrees, so the walls on
     // the top and left side lie in shadow and the walls on the bottom and right side are lit.
     const auto r = getPocketBounds();
-    constexpr float corner = 9.0f;
+    constexpr float corner = 8.0f;
     constexpr float wall = 3.0f;
 
     juce::Path pocket;
@@ -989,7 +959,7 @@ void PresetSelector::paintButton (juce::Graphics& g, bool isMouseOver, bool isBu
     using namespace theme;
 
     const auto r = getLocalBounds().toFloat().reduced (0.5f);
-    constexpr float corner = 7.0f;
+    constexpr float corner = 8.0f;
 
     // light lower edge, black inset field
     g.setColour (juce::Colours::white.withAlpha (0.12f));
