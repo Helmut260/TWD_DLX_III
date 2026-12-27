@@ -438,7 +438,7 @@ public:
 
         g.setColour (ok ? textDark : text);
         const auto c = r.getCentre();
-        const float s = r.getHeight() * 0.22f;
+        const float s = r.getHeight() * 0.17f;                  // half size of the symbols
 
         if (kind == Kind::text)
         {
@@ -464,7 +464,7 @@ public:
                 p.startNewSubPath (c.x + s * 1.3f, c.y);  p.lineTo (c.x - s * 1.3f, c.y);
                 p.startNewSubPath (c.x - s * 0.2f, c.y - s);  p.lineTo (c.x - s * 1.3f, c.y);  p.lineTo (c.x - s * 0.2f, c.y + s);
             }
-            g.strokePath (p, juce::PathStrokeType (r.getHeight() * 0.075f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            g.strokePath (p, juce::PathStrokeType (r.getHeight() * 0.065f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         }
     }
 
@@ -559,7 +559,7 @@ public:
         if (! fresh && text.isNotEmpty())
         {
             g.setColour (buttonOnLight);
-            g.setFont (font (19.0f));
+            g.setFont (font (23.0f));
             g.drawText (preview (text), previewArea, juce::Justification::centred, true);
         }
     }
@@ -611,6 +611,8 @@ public:
 
     bool keyPressed (const juce::KeyPress& k) override
     {
+        if (k.getKeyCode() == screenshotKeyCode)  return false;      // the editor takes the screenshot (keypad included)
+
         if (k == juce::KeyPress::returnKey)     { done (true, text); return true; }
         if (k == juce::KeyPress::escapeKey)     { done (false, {});  return true; }
         if (k == juce::KeyPress::backspaceKey)  { backspace();       return true; }
@@ -976,10 +978,21 @@ namespace
     class AboutContent : public juce::Component
     {
     public:
-        AboutContent (const juce::String& n, const juce::String& v, const juce::String& m)
-            : name (n), version (v), vendor (m)
+        AboutContent (const juce::String& n, const juce::String& v, const juce::String& m, const juce::String& url)
+            : name (n), version (v), vendor (m), link (url, juce::URL (url))
         {
-            setSize (440, 220);
+            link.setFont (theme::font (24.0f), false, juce::Justification::centred);
+            link.setColour (juce::HyperlinkButton::textColourId, theme::buttonOnLight);
+            link.setTooltip ({});
+            addAndMakeVisible (link);
+            setSize (440, 250);
+        }
+
+        void resized() override
+        {
+            auto area = getLocalBounds().reduced (24);
+            area.removeFromTop (18 + 46 + 40 + 40);
+            link.setBounds (area.removeFromTop (36));
         }
 
         void paint (juce::Graphics& g) override
@@ -994,25 +1007,33 @@ namespace
             g.setFont (theme::font (32.0f, true));
             g.drawText (name, area.removeFromTop (46), juce::Justification::centred);
 
-            g.setColour (theme::buttonOnLight);
-            g.setFont (theme::font (20.0f));
-            g.drawText ("Version " + version, area.removeFromTop (36), juce::Justification::centred);
+            g.setColour (theme::warm);
+            g.setFont (theme::font (24.0f));
+            g.drawText ("Version " + version, area.removeFromTop (40), juce::Justification::centred);
 
             g.setColour (theme::textDim);
-            g.setFont (theme::font (20.0f));
-            g.drawText (vendor, area.removeFromTop (36), juce::Justification::centred);
+            g.setFont (theme::font (24.0f));
+            g.drawText (vendor, area.removeFromTop (40), juce::Justification::centred);
         }
 
     private:
         juce::String name, version, vendor;
+        juce::HyperlinkButton link;
     };
 }
 
-AboutWindow::AboutWindow (const juce::String& pluginName, const juce::String& version, const juce::String& vendor)
+std::unique_ptr<juce::Component> createAboutContent (const juce::String& pluginName, const juce::String& version,
+                                                     const juce::String& vendor, const juce::String& websiteUrl)
+{
+    return std::make_unique<AboutContent> (pluginName, version, vendor, websiteUrl);
+}
+
+AboutWindow::AboutWindow (const juce::String& pluginName, const juce::String& version, const juce::String& vendor,
+                          const juce::String& websiteUrl)
     : juce::DocumentWindow ("About " + pluginName, theme::windowLow, juce::DocumentWindow::closeButton)
 {
     setUsingNativeTitleBar (true);
-    setContentOwned (new AboutContent (pluginName, version, vendor), true);
+    setContentOwned (createAboutContent (pluginName, version, vendor, websiteUrl).release(), true);
     setResizable (false, false);
 
     // A plugin window belongs to the host. The host's window may be "always on top", and then a normal

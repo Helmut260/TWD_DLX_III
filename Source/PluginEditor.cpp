@@ -1,4 +1,6 @@
 #include "PluginEditor.h"
+#include "Gui/WinUtil.h"
+#include "PluginInfo.h"
 
 namespace
 {
@@ -6,7 +8,8 @@ namespace
     using IDs = TwdDlxAudioProcessor::IDs;
 
     constexpr int kFirstPresetId = 100;
-    constexpr int kMinWidth = 640, kMaxWidth = 1800;
+    // window size: 50 % ... 200 % of the base size (100 % = 838 x 422)
+    constexpr int kMinWidth = gui::theme::baseWidth / 2, kMaxWidth = gui::theme::baseWidth * 2;
 }
 
 //==============================================================================
@@ -67,10 +70,17 @@ TwdDlxEditor::TwdDlxEditor (TwdDlxAudioProcessor& p)
 
     proc.apvts.state.addListener (this);
 
-    setResizable (true, true);
+    setWantsKeyboardFocus (true);        // F12 = screenshot
+    setResizable (true, false);          // own resize corner below: a double click on it restores 100 %
     setResizeLimits (kMinWidth, kMinWidth * gui::theme::baseHeight / gui::theme::baseWidth,
                      kMaxWidth, kMaxWidth * gui::theme::baseHeight / gui::theme::baseWidth);
     getConstrainer()->setFixedAspectRatio ((double) gui::theme::baseWidth / (double) gui::theme::baseHeight);
+
+    for (auto* parameter : proc.getParameters())
+        parameter->addListener (&parameterWatcher);
+
+    resizeCorner = std::make_unique<ResizeCorner> (*this);
+    addAndMakeVisible (*resizeCorner);
 
     const int storedWidth = juce::jlimit (kMinWidth, kMaxWidth, (int) proc.apvts.state.getProperty ("uiWidth", gui::theme::baseWidth));
     setSize (storedWidth, juce::roundToInt ((double) storedWidth * gui::theme::baseHeight / gui::theme::baseWidth));
@@ -80,6 +90,9 @@ TwdDlxEditor::TwdDlxEditor (TwdDlxAudioProcessor& p)
 
 TwdDlxEditor::~TwdDlxEditor()
 {
+    for (auto* parameter : proc.getParameters())
+        parameter->removeListener (&parameterWatcher);
+
     proc.apvts.state.removeListener (this);
     cancelPendingUpdate();
     explorerRaiser.stopTimer();
@@ -100,6 +113,9 @@ void TwdDlxEditor::resized()
     const float scale = (float) getWidth() / (float) baseWidth;
     content.setTransform (juce::AffineTransform::scale (scale));
     content.setBounds (0, 0, baseWidth, baseHeight);
+
+    if (resizeCorner != nullptr)
+        resizeCorner->setBounds (getWidth() - 20, getHeight() - 20, 20, 20);
 
     if (! constructing)
         proc.apvts.state.setProperty ("uiWidth", getWidth(), nullptr);
@@ -261,13 +277,16 @@ void TwdDlxEditor::showPage (int index)
 // presets
 void TwdDlxEditor::updatePresetText()
 {
-    presetSelector.setText (proc.getPresetName());
+    // "*" behind the name: a value was changed after the preset was loaded / saved
+    presetSelector.setText (proc.getPresetName() + (proc.isPresetModified() ? "*" : ""));
 }
 
 void TwdDlxEditor::valueTreePropertyChanged (juce::ValueTree& tree, const juce::Identifier& property)
 {
-    // (the listener also hears every parameter change in the sub trees: only react to the name)
-    if (tree == proc.apvts.state && property == juce::Identifier ("presetName"))
+    // (the listener also hears every parameter change in the sub trees, which is what updates the "*";
+    // the window size is not part of a preset)
+    juce::ignoreUnused (tree);
+    if (property != juce::Identifier ("uiWidth") && property != juce::Identifier ("uiHeight"))
         triggerAsyncUpdate();
 }
 
@@ -308,6 +327,8 @@ void TwdDlxEditor::showPresetMenu()
     menu.addItem (2, "Save preset as...");
     menu.addSeparator();
     menu.addItem (3, "Open preset folder");
+    menu.addSeparator();
+    menu.addItem (4, "Screenshot (F12)");
 
     juce::Component::SafePointer<TwdDlxEditor> safe (this);
 
@@ -331,6 +352,10 @@ void TwdDlxEditor::handlePresetMenu (int result)
 
         if (juce::isPositiveAndBelow (index, presetFiles.size()))
             loadPresetFile (presetFiles[index]);
+    }
+    else if (result == 4)
+    {
+        takeScreenshot();
     }
     else if (result == 1)
     {
@@ -391,11 +416,125 @@ void TwdDlxEditor::loadPresetFile (const juce::File& file)
 //==============================================================================
 void TwdDlxEditor::showAbout()
 {
+    if (aboutWindow != nullptr && aboutWindow->isVisible())      // a second click on the button closes it
+    {
+        aboutWindow->setVisible (false);
+        return;
+    }
+
     if (aboutWindow == nullptr)
-        aboutWindow = std::make_unique<gui::AboutWindow> (plugininfo::name, plugininfo::version, plugininfo::vendor);
+        aboutWindow = std::make_unique<gui::AboutWindow> (plugininfo::name, plugininfo::version, plugininfo::vendor,
+                                                       plugininfo::website);
 
     aboutWindow->centreAroundComponent (this, aboutWindow->getWidth(), aboutWindow->getHeight());
     aboutWindow->setAlwaysOnTop (true);
     aboutWindow->setVisible (true);
     aboutWindow->toFront (true);
+}
+
+//==============================================================================
+// screenshot
+juce::Image TwdDlxEditor::captureWindow()
+{
+    float scale = 1.0f;
+    if (auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect (getScreenBounds()))
+        scale = juce::jmax (1.0f, (float) display->scale);
+
+    auto image = createComponentSnapshot (getLocalBounds(), true, scale);   // the keypad is a child: it is included
+
+    // the About window is a window of its own: its content is drawn at its place over the plugin window
+    if (aboutWindow != nullptr && aboutWindow->isVisible())
+        if (auto* about = aboutWindow->getContentComponent())
+        {
+            const auto snapshot = about->createComponentSnapshot (about->getLocalBounds(), true, scale);
+            const auto offset = about->getScreenPosition() - getScreenPosition();
+
+            juce::Graphics g (image);
+            g.drawImageAt (snapshot, juce::roundToInt ((float) offset.x * scale), juce::roundToInt ((float) offset.y * scale));
+        }
+
+    return image;
+}
+
+juce::File TwdDlxEditor::nextScreenshotFile (const juce::File& folder)
+{
+    const juce::String prefix = juce::String (plugininfo::pluginId) + "__";
+    int highest = 0;
+
+    for (const auto& file : folder.findChildFiles (juce::File::findFiles, false, prefix + "*.png"))
+    {
+        const auto digits = file.getFileNameWithoutExtension().substring (prefix.length());
+
+        if (digits.isNotEmpty() && digits.containsOnly ("0123456789"))
+            highest = juce::jmax (highest, digits.getIntValue());
+    }
+
+    return folder.getChildFile (prefix + juce::String (highest + 1).paddedLeft ('0', 4) + ".png");
+}
+
+void TwdDlxEditor::takeScreenshot()
+{
+    // the picture is taken first, so that the question below is not in it
+    const auto image = captureWindow();
+
+    juce::PopupMenu menu;
+    menu.addItem (1, "Copy to clipboard and save file");
+    menu.addItem (2, "Copy to clipboard only");
+    menu.addItem (3, "Save file only");
+    menu.addSeparator();
+    menu.addItem (4, "Cancel");
+
+    juce::Component::SafePointer<TwdDlxEditor> safe (this);
+    const auto centre = getScreenBounds().getCentre();
+
+    menu.showMenuAsync (juce::PopupMenu::Options()
+                            .withTargetScreenArea (juce::Rectangle<int> (centre.x, centre.y, 1, 1))
+                            .withMinimumWidth (260),
+                        [safe, image] (int choice)
+                        {
+                            if (safe == nullptr || choice < 1 || choice > 3)
+                                return;
+
+                            juce::MemoryOutputStream png;
+                            juce::PNGImageFormat().writeImageToStream (image, png);
+
+                            if (choice != 3)                                    // clipboard
+                            {
+                                const juce::Image::BitmapData data (image, juce::Image::BitmapData::readOnly);
+                                std::vector<unsigned char> bgra ((size_t) data.width * (size_t) data.height * 4);
+
+                                for (int y = 0; y < data.height; ++y)
+                                    for (int x = 0; x < data.width; ++x)
+                                    {
+                                        const auto c = data.getPixelColour (x, y);
+                                        auto* p = &bgra[((size_t) y * (size_t) data.width + (size_t) x) * 4];
+                                        p[0] = c.getBlue();  p[1] = c.getGreen();  p[2] = c.getRed();  p[3] = 255;
+                                    }
+
+                                if (! winutil::copyImageToClipboard (bgra.data(), data.width, data.height,
+                                                                     static_cast<const unsigned char*> (png.getData()), png.getDataSize()))
+                                    juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Screenshot",
+                                                                            "The picture could not be copied to the clipboard.");
+                            }
+
+                            if (choice != 2)                                    // file
+                            {
+                                const auto file = nextScreenshotFile (TwdDlxAudioProcessor::getScreenshotDirectory());
+
+                                if (! file.replaceWithData (png.getData(), png.getDataSize()))
+                                    juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Screenshot",
+                                                                            "The file could not be saved:\n" + file.getFullPathName());
+                            }
+                        });
+}
+
+bool TwdDlxEditor::keyPressed (const juce::KeyPress& key)
+{
+    if (key.getKeyCode() == gui::screenshotKeyCode && ! key.getModifiers().isAnyModifierKeyDown())
+    {
+        takeScreenshot();
+        return true;
+    }
+
+    return false;
 }

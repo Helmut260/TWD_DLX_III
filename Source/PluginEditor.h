@@ -27,6 +27,12 @@ public:
     /** the control of a parameter (nullptr if there is none); used by the tests */
     gui::ParamControl* findControl (const juce::String& paramID) const;
 
+    /** Screenshot of the plugin window (with the keypad and the About window, if open), 1 pixel per device pixel. */
+    juce::Image captureWindow();
+
+    /** "<plugin ID>__0001.png": one more than the highest number in the folder */
+    static juce::File nextScreenshotFile (const juce::File& folder);
+
     /** the text shown in the preset field; used by the tests */
     juce::String getPresetText() const   { return presetSelector.getText(); }
 
@@ -46,6 +52,8 @@ private:
     void handlePresetMenu (int result);
     void loadPresetFile (const juce::File&);
     void showAbout();
+    void takeScreenshot();                                        // asks what to do with the picture
+    bool keyPressed (const juce::KeyPress&) override;
     void updatePresetText();
 
     void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override;
@@ -67,6 +75,26 @@ private:
         int attempts = 0;
     };
 
+    /** the resize corner at the bottom right; a double click sets the window back to 100 % */
+    struct ResizeCorner : juce::ResizableCornerComponent
+    {
+        explicit ResizeCorner (TwdDlxEditor& e) : juce::ResizableCornerComponent (&e, e.getConstrainer()), editor (e) {}
+        void mouseDoubleClick (const juce::MouseEvent&) override
+        {
+            editor.setSize (gui::theme::baseWidth, gui::theme::baseHeight);
+        }
+        TwdDlxEditor& editor;
+    };
+
+    /** reports every parameter change at once (the state tree follows only with a delay), for the "*" at the preset name */
+    struct ParameterWatcher : juce::AudioProcessorParameter::Listener
+    {
+        explicit ParameterWatcher (juce::AsyncUpdater& u) : updater (u) {}
+        void parameterValueChanged (int, float) override        { updater.triggerAsyncUpdate(); }   // any thread
+        void parameterGestureChanged (int, bool) override       {}
+        juce::AsyncUpdater& updater;
+    };
+
     gui::GatewayLookAndFeel laf;
     TwdDlxAudioProcessor& proc;
 
@@ -84,6 +112,8 @@ private:
     std::unique_ptr<juce::FileChooser> fileChooser;
     std::unique_ptr<gui::AboutWindow> aboutWindow;
 
+    std::unique_ptr<ResizeCorner> resizeCorner;
+    ParameterWatcher parameterWatcher { *this };
     int currentPage = 0;
     bool constructing = true;
 

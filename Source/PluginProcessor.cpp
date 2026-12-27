@@ -151,6 +151,8 @@ TwdDlxAudioProcessor::TwdDlxAudioProcessor()
     pGpPre = get (IDs::gpPre);   pGpPost = get (IDs::gpPost); pFp = get (IDs::fp);   pQp = get (IDs::qp);
     pGsPre = get (IDs::gsPre);   pGsPost = get (IDs::gsPost); pFs = get (IDs::fs);
     pGout = get (IDs::gout);
+
+    rememberPresetValues();
 }
 
 hk::TwdDlx::Params TwdDlxAudioProcessor::readParameters() const
@@ -258,17 +260,54 @@ juce::File TwdDlxAudioProcessor::getPresetDirectory()
     return dir;
 }
 
+juce::File TwdDlxAudioProcessor::getScreenshotDirectory()
+{
+    auto dir = getPresetDirectory().getSiblingFile ("Screenshots");
+    dir.createDirectory();
+    return dir;
+}
+
 juce::String TwdDlxAudioProcessor::getPresetName() const
 {
     return apvts.state.getProperty ("presetName", "Default").toString();
 }
 
+juce::String TwdDlxAudioProcessor::currentValuesText() const
+{
+    juce::StringArray values;
+    for (auto* parameter : getParameters())
+        values.add (juce::String (parameter->getValue(), 5));
+    return values.joinIntoString (",");
+}
+
+void TwdDlxAudioProcessor::rememberPresetValues()
+{
+    apvts.state.setProperty ("presetValues", currentValuesText(), nullptr);
+}
+
+bool TwdDlxAudioProcessor::isPresetModified() const
+{
+    const auto reference = juce::StringArray::fromTokens (apvts.state.getProperty ("presetValues").toString(), ",", "");
+    const auto now = juce::StringArray::fromTokens (currentValuesText(), ",", "");
+
+    if (reference.size() != now.size())
+        return false;                                   // no (usable) reference: do not claim a change
+
+    for (int i = 0; i < now.size(); ++i)
+        if (std::abs (reference[i].getFloatValue() - now[i].getFloatValue()) > 0.0001f)
+            return true;
+
+    return false;
+}
+
 bool TwdDlxAudioProcessor::savePreset (const juce::File& file)
 {
     apvts.state.setProperty ("presetName", file.getFileNameWithoutExtension(), nullptr);
+    rememberPresetValues();
 
     auto state = apvts.copyState();
     state.removeProperty ("uiWidth", nullptr);          // window size is not part of a preset
+    state.removeProperty ("presetValues", nullptr);
 
     if (auto xml = state.createXml())
         return xml->writeTo (file);
@@ -289,7 +328,9 @@ bool TwdDlxAudioProcessor::loadPreset (const juce::File& file)
     if (apvts.state.hasProperty ("uiWidth"))             // keep the window size
         tree.setProperty ("uiWidth", apvts.state.getProperty ("uiWidth"), nullptr);
 
+    tree.removeProperty ("presetValues", nullptr);
     apvts.replaceState (tree);
+    rememberPresetValues();                              // the loaded values are the reference
     return true;
 }
 
@@ -305,7 +346,12 @@ void TwdDlxAudioProcessor::setStateInformation (const void* data, int sizeInByte
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
         if (xml->hasTagName (apvts.state.getType()))
+        {
             apvts.replaceState (juce::ValueTree::fromXml (*xml));
+
+            if (! apvts.state.hasProperty ("presetValues"))   // state of an older version: nothing to compare with
+                rememberPresetValues();
+        }
 }
 
 //==============================================================================

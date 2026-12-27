@@ -87,5 +87,20 @@ int main (int argc, char** argv)
         }
     }
 
+    // the About window (content only)
+    {
+        auto owner = gui::createAboutContent ("TWD DLX III", "1.0.0", "Helmut Keller Audio", "https://www.helmutkelleraudio.de/");
+        if (auto* content = owner.get())
+        {
+            auto image = content->createComponentSnapshot (content->getLocalBounds(), true, 2.0f);
+            const auto file = outDir.getChildFile ("gui_about.png");
+            file.deleteFile();
+            juce::FileOutputStream stream (file);
+
+            if (stream.openedOk())
+                juce::PNGImageFormat().writeImageToStream (image, stream);
+        }
+    }
+
     return 0;
 }

@@ -11,6 +11,9 @@
 
 namespace gui
 {
+/** keyboard shortcut for the screenshot (the keypad lets it through to the editor) */
+inline const int screenshotKeyCode = juce::KeyPress::F12Key;
+
 //==============================================================================
 /** How a parameter value is shown and how typed text is turned back into a value. */
 struct ParamFormat
@@ -191,11 +194,16 @@ private:
 };
 
 //==============================================================================
+/** The content of the About window (also used by the preview tool, which cannot open native windows). */
+std::unique_ptr<juce::Component> createAboutContent (const juce::String& pluginName, const juce::String& version,
+                                                     const juce::String& vendor, const juce::String& websiteUrl);
+
 /** Small window with plugin name, version and manufacturer. It stays above the plugin window. */
 class AboutWindow : public juce::DocumentWindow
 {
 public:
-    AboutWindow (const juce::String& pluginName, const juce::String& version, const juce::String& vendor);
+    AboutWindow (const juce::String& pluginName, const juce::String& version, const juce::String& vendor,
+                 const juce::String& websiteUrl);
     void closeButtonPressed() override   { setVisible (false); }
 };
 } // namespace gui

@@ -24,7 +24,7 @@ C++ port of the JSFX *TWD DLX III* by Helmut Keller Audio.
 * **Main / Options** switch between the two parameter pages (Options: Power, Speaker Resonance, Speaker Inductance).
 * **About** opens a window with plugin name, version and manufacturer.
 * **Preset selector**: click to open a menu with the presets from the preset folder, *Load preset file...*,
-  *Save preset as...* and *Open preset folder*. Presets are XML files (`.twdpreset`) in
+  *Save preset as...* and *Open preset folder*. Presets are XML files (`.twd3preset`) in
   `Documents\Helmut Keller Audio\TWD DLX III\Presets`; the name of the current preset is saved with the project.
 * **Knobs**: drag up/down (or left/right) to change, `Shift` = fine; **mouse wheel** = exactly one parameter step
   per notch; **double click** = default value; **click on the value text** = on-screen number pad (mouse, pen,

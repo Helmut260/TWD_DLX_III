@@ -211,13 +211,51 @@ static void testGui (TwdDlxAudioProcessor& proc)
     base.reset();
     std::unique_ptr<juce::AudioProcessorEditor> again (proc.createEditor());
     CHECK (again->getWidth() == 1200, "window width not restored: %d", again->getWidth());
+    // screenshot: file names count up from the highest number; the picture has the size of the window
+    {
+        const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("twd_shot_test");
+        dir.deleteRecursively();
+        dir.createDirectory();
+        CHECK (TwdDlxEditor::nextScreenshotFile (dir).getFileName() == "Twd3__0001.png", "first screenshot name: %s",
+               TwdDlxEditor::nextScreenshotFile (dir).getFileName().toRawUTF8());
+        dir.getChildFile ("Twd3__0007.png").create();
+        dir.getChildFile ("Twd3__0003.png").create();
+        dir.getChildFile ("other__0099.png").create();
+        CHECK (TwdDlxEditor::nextScreenshotFile (dir).getFileName() == "Twd3__0008.png", "next screenshot name: %s",
+               TwdDlxEditor::nextScreenshotFile (dir).getFileName().toRawUTF8());
+        dir.deleteRecursively();
+
+        again->setSize (838, 422);
+        const auto shot = dynamic_cast<TwdDlxEditor*> (again.get())->captureWindow();
+        CHECK (shot.getWidth() >= 838 && shot.getHeight() >= 422, "screenshot size %d x %d", shot.getWidth(), shot.getHeight());
+    }
+
+    // limits 50 % ... 200 %, double click on the resize corner = 100 %
+    CHECK (again->getConstrainer()->getMinimumWidth() == 419 && again->getConstrainer()->getMaximumWidth() == 1676,
+           "size limits: %d ... %d", again->getConstrainer()->getMinimumWidth(), again->getConstrainer()->getMaximumWidth());
+    {
+        juce::Component* found = nullptr;
+        for (auto* c : again->getChildren())
+            if (dynamic_cast<juce::ResizableCornerComponent*> (c) != nullptr)
+                found = c;
+        CHECK (found != nullptr, "no resize corner");
+        if (found != nullptr)
+        {
+            const auto pos = found->getLocalBounds().getCentre().toFloat();
+            const juce::MouseEvent e (juce::Desktop::getInstance().getMainMouseSource(), pos, juce::ModifierKeys(),
+                                      1.0f, 0.0f, 0.0f, 0.0f, 0.0f, found, found, juce::Time::getCurrentTime(), pos,
+                                      juce::Time::getCurrentTime(), 2, false);
+            found->mouseDoubleClick (e);
+            CHECK (again->getWidth() == 838 && again->getHeight() == 422, "double click: %d x %d", again->getWidth(), again->getHeight());
+        }
+    }
     again.reset();
     proc.apvts.state.removeProperty ("uiWidth", nullptr);
 
     // presets
     setParam (proc, IDs::bass, 77.5f);
     setParam (proc, IDs::mode, 0.0f);
-    const auto file = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("twd_test_preset.twdpreset");
+    const auto file = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("twd_test_preset.twd3preset");
     CHECK (proc.savePreset (file), "savePreset failed");
     CHECK (proc.getPresetName() == "twd_test_preset", "preset name: %s", proc.getPresetName().toRawUTF8());
     CHECK (! file.loadFileAsString().contains ("uiWidth"), "window size must not be part of a preset");
@@ -232,8 +270,8 @@ static void testGui (TwdDlxAudioProcessor& proc)
     // not report a property change - regression test for a field that kept showing an old name)
     {
         const auto tmp = juce::File::getSpecialLocation (juce::File::tempDirectory);
-        const auto fileA = tmp.getChildFile ("twd_test_A.twdpreset");
-        const auto fileB = tmp.getChildFile ("twd_test_B.twdpreset");
+        const auto fileA = tmp.getChildFile ("twd_test_A.twd3preset");
+        const auto fileB = tmp.getChildFile ("twd_test_B.twd3preset");
 
         CHECK (proc.savePreset (fileA) && proc.savePreset (fileB), "savePreset A/B failed");
 
@@ -256,6 +294,33 @@ static void testGui (TwdDlxAudioProcessor& proc)
         pump();
         CHECK (pe->getPresetText() == "twd_test_A", "preset field after loading A again: '%s'", pe->getPresetText().toRawUTF8());
 
+        // "*" behind the name once a value differs from the loaded preset; gone after loading / saving again
+        CHECK (! proc.isPresetModified(), "unchanged preset reported as modified");
+        {
+            auto* bass = proc.apvts.getParameter (IDs::bass);
+            const float original = bass->getValue();
+            bass->setValueNotifyingHost (original < 0.5f ? original + 0.3f : original - 0.3f);
+            pump();
+            CHECK (proc.isPresetModified(), "changed value not reported");
+            CHECK (pe->getPresetText() == "twd_test_A*", "preset field after a change: '%s'", pe->getPresetText().toRawUTF8());
+
+            bass->setValueNotifyingHost (original);
+            pump();
+            CHECK (pe->getPresetText() == "twd_test_A", "preset field after undoing the change: '%s'", pe->getPresetText().toRawUTF8());
+
+            bass->setValueNotifyingHost (original < 0.5f ? original + 0.3f : original - 0.3f);
+            pump();
+            CHECK (proc.savePreset (fileA), "savePreset A (2) failed");
+            pump();
+            CHECK (pe->getPresetText() == "twd_test_A", "preset field after saving: '%s'", pe->getPresetText().toRawUTF8());
+            bass->setValueNotifyingHost (original);
+            pump();
+            CHECK (pe->getPresetText() == "twd_test_A*", "preset field after changing again: '%s'", pe->getPresetText().toRawUTF8());
+            CHECK (proc.loadPreset (fileA), "loadPreset A (4) failed");
+            pump();
+            CHECK (pe->getPresetText() == "twd_test_A", "preset field after reloading: '%s'", pe->getPresetText().toRawUTF8());
+        }
+
         // a host restoring its saved state does the same
         juce::MemoryBlock block;
         proc.apvts.state.setProperty ("presetName", "From host", nullptr);
@@ -271,7 +336,7 @@ static void testGui (TwdDlxAudioProcessor& proc)
         fileB.deleteFile();
     }
 
-    const auto bad = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("twd_bad_preset.twdpreset");
+    const auto bad = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("twd_bad_preset.twd3preset");
     bad.replaceWithText ("<html/>");
     CHECK (! proc.loadPreset (bad), "invalid preset must be rejected");
     file.deleteFile();

@@ -47,16 +47,25 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     //==========================================================================
-    // Presets: XML files (extension .twdpreset) with the parameter state. The name of the loaded / saved
-    // preset is kept in the state (property "presetName"), so it is restored with the project.
-    static constexpr const char* presetExtension = ".twdpreset";
+    // Presets: XML files (extension .twd3preset = plugin code "Twd3" + "preset") with the parameter state.
+    // The name of the loaded / saved preset is kept in the state (property "presetName"), so it is restored
+    // with the project. The parameter values the preset had when it was loaded / saved are kept as well
+    // (property "presetValues"); isPresetModified() compares them with the current values.
+    static constexpr const char* presetExtension = ".twd3preset";
     static juce::File getPresetDirectory();             // created on demand
+    static juce::File getScreenshotDirectory();         // "Screenshots" next to "Presets", created on demand
     bool savePreset (const juce::File& file);
     bool loadPreset (const juce::File& file);
     juce::String getPresetName() const;
+    bool isPresetModified() const;                      // a parameter differs from the loaded / saved preset
 
     //==========================================================================
     juce::AudioProcessorValueTreeState apvts;
+
+private:
+    juce::String currentValuesText() const;             // normalised values of all parameters, as text
+    void rememberPresetValues();                        // the current values become the reference
+public:
 
     /** parameter IDs (also used as keys in saved states / presets - do not rename) */
     struct IDs
