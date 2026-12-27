@@ -1,6 +1,6 @@
 #include "Widgets.h"
 #include "../dsp/HkCommon.h"
-#include "ButtonPaint.h"
+#include "LookAndFeel.h"
 
 namespace gui
 {
@@ -220,7 +220,7 @@ void ParamControl::resized()
 
 void ParamControl::paint (juce::Graphics& g)
 {
-    g.setColour (juce::Colours::white);
+    g.setColour (theme::text);
     g.setFont (theme::font (theme::fontLabel));
     g.drawText (label, nameRect, juce::Justification::centred, true);
 
@@ -229,7 +229,7 @@ void ParamControl::paint (juce::Graphics& g)
     else
         paintToggle (g);
 
-    g.setColour (juce::Colours::white);
+    g.setColour (theme::text);
     g.setFont (theme::font (theme::fontLabel));
     g.drawText (format.toText (value), valueRect, juce::Justification::centred, true);
 }
@@ -265,9 +265,9 @@ void ParamControl::paintKnob (juce::Graphics& g) const
                                              knobDark, body.getRight(), body.getBottom(), false));
     g.fillEllipse (body);
 
-    // face: completely flat, one solid colour (theme::knob), a little brighter under the mouse
+    // face: completely flat, one solid colour (theme::knob); it does not change under the mouse
     const auto face = body.reduced (2.6f);
-    g.setColour (hover ? knob.brighter (0.15f) : knob);
+    g.setColour (knob);
     g.fillEllipse (face);
 
     // thin dark edge of the face
@@ -278,29 +278,23 @@ void ParamControl::paintKnob (juce::Graphics& g) const
 
     if (numChoices > 1)
     {
-        // stepped knob: glowing dot near the rim
+        // stepped knob: dot near the rim, one colour (theme::buttonOnLight)
         const float dotDist = faceR * 0.70f;
         const float dx = centre.x + std::sin (angle) * dotDist;
         const float dy = centre.y - std::cos (angle) * dotDist;
 
-        g.setColour (accent.withAlpha (0.30f));
-        g.fillEllipse (dx - 5.5f, dy - 5.5f, 11.0f, 11.0f);
-        g.setColour (accentLight);
+        g.setColour (buttonOnLight);
         g.fillEllipse (dx - 3.0f, dy - 3.0f, 6.0f, 6.0f);
     }
     else
     {
-        // continuous knob: short glowing line from near the rim towards the centre
+        // continuous knob: short line from near the rim towards the centre, one colour (theme::buttonOnLight)
         const float s = std::sin (angle), c = -std::cos (angle);
         const juce::Point<float> p0 (centre.x + s * faceR * 0.40f, centre.y + c * faceR * 0.40f);
         const juce::Point<float> p1 (centre.x + s * faceR * 0.86f, centre.y + c * faceR * 0.86f);
 
-        g.setColour (accent.withAlpha (0.28f));
-        g.drawLine (juce::Line<float> (p0, p1), 7.5f);
-        g.setColour (accentLight);
+        g.setColour (buttonOnLight);
         g.drawLine (juce::Line<float> (p0, p1), 3.6f);
-        g.setColour (juce::Colours::white.withAlpha (0.45f));
-        g.fillEllipse (p1.x - 1.2f, p1.y - 1.2f, 2.4f, 2.4f);
     }
 }
 
@@ -311,7 +305,7 @@ void ParamControl::paintToggle (juce::Graphics& g) const
     const bool on = param.convertTo0to1 (value) > 0.5f;
     const bool down = hover && isMouseButtonDown();
 
-    drawGatewayButton (g, button, on, hover, down);
+    GatewayLookAndFeel::drawGatewayButton (g, button, on, down);
 }
 
 //------------------------------------------------------------------------------
@@ -436,21 +430,13 @@ public:
     void paint (juce::Graphics& g) override
     {
         using namespace theme;
-        const auto r = getLocalBounds().toFloat().reduced (1.5f);
+        const auto r = getLocalBounds().toFloat().reduced (1.5f);   // area for the symbol
         const bool ok = kind == Kind::ok;
 
-        auto top = ok ? accentLight.withMultipliedBrightness (0.85f) : juce::Colour (0xff3a4c60);
-        auto bot = ok ? accentDark                                   : juce::Colour (0xff1c2c3c);
-        if (down) std::swap (top, bot);
+        // the same look as the buttons in the toolbar; the OK key is an ON button
+        GatewayLookAndFeel::drawGatewayButton (g, getLocalBounds(), ok, down);
 
-        g.setColour (juce::Colours::black.withAlpha (0.4f));
-        g.fillRoundedRectangle (r.translated (0.0f, 1.5f), 6.0f);
-        g.setGradientFill (juce::ColourGradient (top, 0.0f, r.getY(), bot, 0.0f, r.getBottom(), false));
-        g.fillRoundedRectangle (r, 6.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.12f));
-        g.drawRoundedRectangle (r, 6.0f, 1.0f);
-
-        g.setColour (ok ? juce::Colours::black : juce::Colours::white);
+        g.setColour (ok ? textDark : text);
         const auto c = r.getCentre();
         const float s = r.getHeight() * 0.22f;
 
@@ -541,11 +527,11 @@ public:
 
         const auto p = panel.toFloat();
         g.setColour (juce::Colours::black.withAlpha (0.5f));
-        g.fillRoundedRectangle (p.translated (0.0f, 4.0f).expanded (2.0f), 12.0f);
+        g.fillRoundedRectangle (p.translated (0.0f, 4.0f).expanded (2.0f), 10.0f);
         g.setGradientFill (juce::ColourGradient (windowTop, 0.0f, p.getY(), windowLow, 0.0f, p.getBottom(), false));
-        g.fillRoundedRectangle (p, 10.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.18f));
-        g.drawRoundedRectangle (p.reduced (0.5f), 10.0f, 1.0f);
+        g.fillRoundedRectangle (p, 8.0f);
+        g.setColour (knobLight);
+        g.drawRoundedRectangle (p.reduced (0.5f), 8.0f, 1.0f);
 
         // title and display
         g.setColour (warm);
@@ -553,9 +539,9 @@ public:
         g.drawText (caption, titleRect, juce::Justification::centred, true);
 
         g.setColour (inset);
-        g.fillRoundedRectangle (displayRect.toFloat(), 6.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.12f));
-        g.drawRoundedRectangle (displayRect.toFloat().reduced (0.5f), 6.0f, 1.0f);
+        g.fillRoundedRectangle (displayRect.toFloat(), 8.0f);
+        g.setColour (knobLight);
+        g.drawRoundedRectangle (displayRect.toFloat().reduced (0.5f), 8.0f, 1.0f);
 
         auto textArea = displayRect.reduced (10, 4);
         auto previewArea = textArea.removeFromBottom (textArea.getHeight() * 38 / 100);
@@ -564,15 +550,15 @@ public:
         if (fresh)
         {
             const int w = juce::jmin (textArea.getWidth(), juce::GlyphArrangement::getStringWidthInt (font (26.0f), text) + 12);
-            g.setColour (accent.withAlpha (0.40f));
+            g.setColour (buttonOn.withAlpha (0.40f));
             g.fillRect (textArea.withSizeKeepingCentre (w, textArea.getHeight() - 4));
         }
-        g.setColour (juce::Colours::white);
+        g.setColour (theme::text);   // (the member `text` is the typed string)
         g.drawText (text.isEmpty() ? juce::String ("0") : text, textArea, juce::Justification::centred, true);
 
         if (! fresh && text.isNotEmpty())
         {
-            g.setColour (accentLight);
+            g.setColour (buttonOnLight);
             g.setFont (font (19.0f));
             g.drawText (preview (text), previewArea, juce::Justification::centred, true);
         }
@@ -980,7 +966,7 @@ void PresetSelector::paintButton (juce::Graphics& g, bool isMouseOver, bool isBu
     juce::Path arrow;
     const auto c = arrowArea.getCentre();
     arrow.addTriangle (c.x - 5.0f, c.y - 2.5f, c.x + 5.0f, c.y - 2.5f, c.x, c.y + 3.5f);
-    g.setColour (accentLight);
+    g.setColour (buttonOnLight);
     g.fillPath (arrow);
 }
 
@@ -1008,7 +994,7 @@ namespace
             g.setFont (theme::font (32.0f, true));
             g.drawText (name, area.removeFromTop (46), juce::Justification::centred);
 
-            g.setColour (theme::accentLight);
+            g.setColour (theme::buttonOnLight);
             g.setFont (theme::font (20.0f));
             g.drawText ("Version " + version, area.removeFromTop (36), juce::Justification::centred);
 

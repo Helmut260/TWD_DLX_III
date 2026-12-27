@@ -1,8 +1,8 @@
 // Theme.h
 // All colours, fonts and the base size of the GUI live here - change them in this one file.
 //
-// Look: near-black, 3D (bevelled panels, glossy knobs, pill switches with a sphere thumb)
-// with a blue accent - in the spirit of the Neural Amp Modeler plugin.
+// Look: dark blue-grey, flat surfaces with a 3D edge (knobs, buttons and group frames), with a yellow
+// accent for everything that is active (buttonOn, buttonOnLight, buttonOnDark).
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -25,13 +25,19 @@ inline const juce::Colour inset       { 0xff060607 };   // black inset fields
 inline const juce::Colour knob        { 0xff283038 };   // RGB (40, 48, 56)
 inline const juce::Colour knobLight   { 0xff485058 };   // RGB (72, 80, 88): bevel, lit side
 inline const juce::Colour knobDark    { 0xff081018 };   // RGB (8, 16, 24): bevel, shadow side
-inline const juce::Colour accent      { 0xffffbf00 };   // active arc, selected button, caret
-inline const juce::Colour accentDark  { 0xffb28600 };
-inline const juce::Colour accentLight { 0xffffd466 };
+// the accent colour: buttons in the ON state, knob pointers, selections, highlights, the arrow of the preset field
+// buttonOn:      flat face of the buttons in the ON state
+// buttonOnLight: 3D edge of the ON buttons on the lit side (top and left); also the colour of the knob pointers
+// buttonOnDark:  3D edge of the ON buttons on the shadow side (bottom and right)
+inline const juce::Colour buttonOn      { 0xffc0a000 };   // RGB (192, 160, 0)
+inline const juce::Colour buttonOnLight { 0xffe0c000 };   // RGB (224, 192, 0)
+inline const juce::Colour buttonOnDark  { 0xff806000 };   // RGB (128, 96, 0)
+
 
 // text
-inline const juce::Colour text        { 0xfff2f4f7 };
-inline const juce::Colour textDim     { 0xffc3c9d2 };
+inline const juce::Colour text        { 0xffffffff };   // RGB (255, 255, 255): preset field, parameter names and values, buttons (off), menus
+inline const juce::Colour textDim     { 0xffc0c0c0 };   // RGB (192, 192, 192): secondary text (manufacturer in the About window, menu headers)
+inline const juce::Colour textDark    { 0xff000000 };   // RGB (0, 0, 0): text on the buttons in the ON state
 
 // font sizes (logical pixels)
 inline constexpr float fontLabel   = 24.0f;     // parameter names and values

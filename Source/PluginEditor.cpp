@@ -157,7 +157,7 @@ void TwdDlxEditor::buildToolbar()
 
     // left to right: name | preset selector | Main Options | About
     constexpr int y = 10, h = 32, buttonW = 82, aboutW = 32;
-    constexpr int nameLeft = 20,        // window border -> plugin name
+    constexpr int nameLeft = 22,        // window border -> plugin name
                   nameToPreset = 32,    // plugin name -> preset selector
                   presetToMain = 32,    // preset selector -> Main
                   radioToAbout = 8,     // Options -> About
