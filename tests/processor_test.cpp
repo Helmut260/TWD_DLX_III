@@ -216,12 +216,12 @@ static void testGui (TwdDlxAudioProcessor& proc)
         const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("twd_shot_test");
         dir.deleteRecursively();
         dir.createDirectory();
-        CHECK (TwdDlxEditor::nextScreenshotFile (dir).getFileName() == "Twd3__0001.png", "first screenshot name: %s",
+        CHECK (TwdDlxEditor::nextScreenshotFile (dir).getFileName() == "Twd3_0001.png", "first screenshot name: %s",
                TwdDlxEditor::nextScreenshotFile (dir).getFileName().toRawUTF8());
-        dir.getChildFile ("Twd3__0007.png").create();
-        dir.getChildFile ("Twd3__0003.png").create();
-        dir.getChildFile ("other__0099.png").create();
-        CHECK (TwdDlxEditor::nextScreenshotFile (dir).getFileName() == "Twd3__0008.png", "next screenshot name: %s",
+        dir.getChildFile ("Twd3_0007.png").create();
+        dir.getChildFile ("Twd3_0003.png").create();
+        dir.getChildFile ("other_0099.png").create();
+        CHECK (TwdDlxEditor::nextScreenshotFile (dir).getFileName() == "Twd3_0008.png", "next screenshot name: %s",
                TwdDlxEditor::nextScreenshotFile (dir).getFileName().toRawUTF8());
         dir.deleteRecursively();
 

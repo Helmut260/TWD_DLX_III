@@ -205,5 +205,10 @@ public:
     AboutWindow (const juce::String& pluginName, const juce::String& version, const juce::String& vendor,
                  const juce::String& websiteUrl);
     void closeButtonPressed() override   { setVisible (false); }
+
+    /** F12 in this window: the editor takes the screenshot (the key does not reach the editor from here) */
+    std::function<void()> onScreenshotKey;
+    bool keyPressed (const juce::KeyPress& key) override;
+    void grabContentFocus();
 };
 } // namespace gui

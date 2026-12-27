@@ -324,6 +324,7 @@ void TwdDlxEditor::showPresetMenu()
         menu.addSeparator();
 
     menu.addItem (1, "Load preset file...");
+    menu.addItem (5, "Save preset");
     menu.addItem (2, "Save preset as...");
     menu.addSeparator();
     menu.addItem (3, "Open preset folder");
@@ -356,6 +357,31 @@ void TwdDlxEditor::handlePresetMenu (int result)
     else if (result == 4)
     {
         takeScreenshot();
+    }
+    else if (result == 5)
+    {
+        // saves under the name of the current preset; asks first if that file already exists
+        const auto file = TwdDlxAudioProcessor::getPresetDirectory()
+                              .getChildFile (proc.getPresetName() + TwdDlxAudioProcessor::presetExtension);
+
+        auto save = [safe, file]
+        {
+            if (safe != nullptr && ! safe->proc.savePreset (file))
+                juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Save preset",
+                                                        "The preset could not be saved:\n" + file.getFullPathName());
+        };
+
+        if (! file.existsAsFile())
+            save();
+        else
+            juce::AlertWindow::showAsync (juce::MessageBoxOptions()
+                                              .withIconType (juce::MessageBoxIconType::QuestionIcon)
+                                              .withTitle ("Save preset")
+                                              .withMessage ("Overwrite the preset \"" + file.getFileNameWithoutExtension() + "\"?")
+                                              .withButton ("Overwrite")
+                                              .withButton ("Cancel")
+                                              .withAssociatedComponent (this),
+                                          [save] (int result) { if (result == 1) save(); });   // 1 = first button
     }
     else if (result == 1)
     {
@@ -426,19 +452,29 @@ void TwdDlxEditor::showAbout()
         aboutWindow = std::make_unique<gui::AboutWindow> (plugininfo::name, plugininfo::version, plugininfo::vendor,
                                                        plugininfo::website);
 
+    aboutWindow->onScreenshotKey = [safe = juce::Component::SafePointer<TwdDlxEditor> (this)]
+    {
+        if (safe != nullptr)
+            safe->takeScreenshot();
+    };
     aboutWindow->centreAroundComponent (this, aboutWindow->getWidth(), aboutWindow->getHeight());
     aboutWindow->setAlwaysOnTop (true);
     aboutWindow->setVisible (true);
     aboutWindow->toFront (true);
+    aboutWindow->grabContentFocus();
 }
 
 //==============================================================================
 // screenshot
 juce::Image TwdDlxEditor::captureWindow()
 {
+    // device pixels per logical pixel of this window (e.g. 1.75 at 175 % Windows scaling)
     float scale = 1.0f;
-    if (auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect (getScreenBounds()))
-        scale = juce::jmax (1.0f, (float) display->scale);
+    if (auto* peer = getPeer())
+        scale = (float) peer->getPlatformScaleFactor();
+    else if (auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect (getScreenBounds()))
+        scale = (float) display->scale;
+    scale = juce::jmax (1.0f, scale);
 
     auto image = createComponentSnapshot (getLocalBounds(), true, scale);   // the keypad is a child: it is included
 
@@ -458,7 +494,7 @@ juce::Image TwdDlxEditor::captureWindow()
 
 juce::File TwdDlxEditor::nextScreenshotFile (const juce::File& folder)
 {
-    const juce::String prefix = juce::String (plugininfo::pluginId) + "__";
+    const juce::String prefix = juce::String (plugininfo::pluginId) + "_";
     int highest = 0;
 
     for (const auto& file : folder.findChildFiles (juce::File::findFiles, false, prefix + "*.png"))

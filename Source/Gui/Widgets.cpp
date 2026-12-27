@@ -978,21 +978,26 @@ namespace
     class AboutContent : public juce::Component
     {
     public:
+        // layout (logical pixels): margin, then name / version / vendor / link rows
+        static constexpr int width = 360, margin = 16, nameRow = 48, textRow = 36, linkRow = 32;
+        static constexpr int height = 2 * margin + nameRow + 2 * textRow + linkRow;
+
         AboutContent (const juce::String& n, const juce::String& v, const juce::String& m, const juce::String& url)
             : name (n), version (v), vendor (m), link (url, juce::URL (url))
         {
-            link.setFont (theme::font (24.0f), false, juce::Justification::centred);
+            link.setFont (theme::font (20.0f), false, juce::Justification::centred);
             link.setColour (juce::HyperlinkButton::textColourId, theme::buttonOnLight);
             link.setTooltip ({});
             addAndMakeVisible (link);
-            setSize (440, 250);
+            setWantsKeyboardFocus (true);
+            setSize (width, height);
         }
 
         void resized() override
         {
-            auto area = getLocalBounds().reduced (24);
-            area.removeFromTop (18 + 46 + 40 + 40);
-            link.setBounds (area.removeFromTop (36));
+            auto area = getLocalBounds().reduced (margin);
+            area.removeFromTop (nameRow + 2 * textRow);
+            link.setBounds (area.removeFromTop (linkRow));
         }
 
         void paint (juce::Graphics& g) override
@@ -1000,20 +1005,19 @@ namespace
             g.setGradientFill (vertical (theme::windowTop, theme::windowLow, getLocalBounds().toFloat()));
             g.fillAll();
 
-            auto area = getLocalBounds().reduced (24);
-            area.removeFromTop (18);
+            auto area = getLocalBounds().reduced (margin);
 
             g.setColour (theme::text);
-            g.setFont (theme::font (32.0f, true));
-            g.drawText (name, area.removeFromTop (46), juce::Justification::centred);
+            g.setFont (theme::font (36.0f, true));
+            g.drawText (name, area.removeFromTop (nameRow), juce::Justification::centred);
 
             g.setColour (theme::warm);
             g.setFont (theme::font (24.0f));
-            g.drawText ("Version " + version, area.removeFromTop (40), juce::Justification::centred);
+            g.drawText ("Version " + version, area.removeFromTop (textRow), juce::Justification::centred);
 
             g.setColour (theme::textDim);
             g.setFont (theme::font (24.0f));
-            g.drawText (vendor, area.removeFromTop (40), juce::Justification::centred);
+            g.drawText (vendor, area.removeFromTop (textRow), juce::Justification::centred);
         }
 
     private:
@@ -1039,6 +1043,23 @@ AboutWindow::AboutWindow (const juce::String& pluginName, const juce::String& ve
     // A plugin window belongs to the host. The host's window may be "always on top", and then a normal
     // window would open behind it - so this one is always on top as well.
     setAlwaysOnTop (true);
+}
+
+bool AboutWindow::keyPressed (const juce::KeyPress& key)
+{
+    if (key.getKeyCode() == screenshotKeyCode && ! key.getModifiers().isAnyModifierKeyDown() && onScreenshotKey)
+    {
+        onScreenshotKey();
+        return true;
+    }
+
+    return juce::DocumentWindow::keyPressed (key);
+}
+
+void AboutWindow::grabContentFocus()
+{
+    if (auto* content = getContentComponent())
+        content->grabKeyboardFocus();
 }
 
 } // namespace gui
