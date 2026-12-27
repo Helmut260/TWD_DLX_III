@@ -16,7 +16,7 @@ void TwdDlxEditor::Content::paint (juce::Graphics& g)
 
     const auto all = getLocalBounds().toFloat();
 
-    g.setGradientFill (juce::ColourGradient (windowTop, 0.0f, 0.0f, window, 0.0f, all.getBottom(), false));
+    g.setGradientFill (juce::ColourGradient (windowTop, 0.0f, 0.0f, windowLow, 0.0f, all.getBottom(), false));
     g.fillAll();
 
     // faint noise-like texture: fine horizontal lines
@@ -26,7 +26,7 @@ void TwdDlxEditor::Content::paint (juce::Graphics& g)
 
     // toolbar
     const auto bar = juce::Rectangle<float> (0.0f, 0.0f, all.getWidth(), (float) toolbarHeight);
-    g.setGradientFill (juce::ColourGradient (toolbar, 0.0f, 0.0f, toolbarLow, 0.0f, bar.getBottom(), false));
+    g.setColour (windowTop);
     g.fillRect (bar);
     g.setColour (juce::Colours::black.withAlpha (0.85f));
     g.fillRect (0, toolbarHeight - 1, getWidth(), 1);
@@ -47,6 +47,13 @@ void TwdDlxEditor::Content::paint (juce::Graphics& g)
 }
 
 //==============================================================================
+// the window size follows from the layout: two rows of groups, the main page has 7 + 2 controls in its lower row
+static_assert (gui::theme::baseHeight == gui::theme::toolbarHeight + gui::ParamPage::topMargin
+                                         + 2 * gui::GroupBox::preferredHeight + gui::ParamPage::bottomMargin,
+               "baseHeight does not match the layout");
+static_assert (gui::theme::baseWidth == 2 * gui::ParamPage::margin + 9 * gui::GroupBox::cellWidth + 4 * gui::GroupBox::framePad,
+               "baseWidth does not match the layout");
+
 TwdDlxEditor::TwdDlxEditor (TwdDlxAudioProcessor& p)
     : AudioProcessorEditor (p), proc (p)
 {
@@ -83,7 +90,7 @@ TwdDlxEditor::~TwdDlxEditor()
 
 void TwdDlxEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (gui::theme::window);
+    g.fillAll (gui::theme::windowLow);
 }
 
 void TwdDlxEditor::resized()
@@ -148,16 +155,26 @@ void TwdDlxEditor::buildToolbar()
     content.addAndMakeVisible (aboutButton);
     aboutButton.onClick = [this] { showAbout(); };
 
-    // left to right: name | preset selector | Main Options | ... | About
-    constexpr int y = 10, h = 32, buttonW = 82, presetW = 240, edge = 21;   // edge: name and About button have the same distance to the window border
+    // left to right: name | preset selector | Main Options | About
+    constexpr int y = 10, h = 32, buttonW = 82, aboutW = 32;
+    constexpr int nameLeft = 20,        // window border -> plugin name
+                  nameToPreset = 32,    // plugin name -> preset selector
+                  presetToMain = 32,    // preset selector -> Main
+                  radioToAbout = 8,     // Options -> About
+                  aboutRight = 14;      // About -> window border
+
     nameLabel.setBorderSize ({ 0, 0, 0, 0 });                // the text starts exactly at the given x
-    const int nameW = juce::GlyphArrangement::getStringWidthInt (font (fontTitle, true), plugininfo::name) + 4;
-    nameLabel.setBounds (edge, 0, nameW, toolbarHeight);
-    int x = edge + nameW + 40;
-    presetSelector.setBounds (x, y, presetW, h);             x += presetW + 28;
-    mainButton.setBounds (x, y, buttonW, h);
-    optionsButton.setBounds (x + buttonW, y, buttonW, h);
-    aboutButton.setBounds (baseWidth - edge - buttonW, y, buttonW, h);
+    const int nameW = juce::GlyphArrangement::getStringWidthInt (font (fontTitle, true), plugininfo::name);
+    nameLabel.setBounds (nameLeft, 0, nameW, toolbarHeight);
+
+    const int aboutX = baseWidth - aboutRight - aboutW;
+    const int mainX  = aboutX - radioToAbout - 2 * buttonW;
+    const int presetX = nameLeft + nameW + nameToPreset;
+
+    presetSelector.setBounds (presetX, y, juce::jmax (80, mainX - presetToMain - presetX), h);   // takes the free space
+    mainButton.setBounds (mainX, y, buttonW, h);
+    optionsButton.setBounds (mainX + buttonW, y, buttonW, h);
+    aboutButton.setBounds (aboutX, y, aboutW, h);
 
     updatePresetText();
 }

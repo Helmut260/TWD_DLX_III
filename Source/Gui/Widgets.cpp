@@ -208,7 +208,7 @@ bool ParamControl::commitText (const juce::String& text)
 void ParamControl::resized()
 {
     // name, knob and value form one block that is centred vertically in the widget
-    constexpr int nameH = 28, valueH = 28, graphicH = 64, gap = 2;
+    constexpr int nameH = nameHeight, valueH = valueHeight, graphicH = graphicHeight, gap = blockGap;
     const auto b = getLocalBounds();
     const int total = nameH + gap + graphicH + gap + valueH;
     const int top = juce::jmax (0, (b.getHeight() - total) / 2);
@@ -260,14 +260,14 @@ void ParamControl::paintKnob (juce::Graphics& g) const
 
     dropShadowEllipse (g, body, 3.5f, 4.0f, 0.75f);
 
-    // bevel ring: lit from the top left
+    // bevel ring (knobLight / knobDark): raised, so lit on the top left and shaded on the bottom right
     g.setGradientFill (juce::ColourGradient (knobLight, body.getX(), body.getY(),
                                              knobDark, body.getRight(), body.getBottom(), false));
     g.fillEllipse (body);
 
-    // face: completely flat, one solid colour (mean of the background gradient)
+    // face: completely flat, one solid colour (theme::knob), a little brighter under the mouse
     const auto face = body.reduced (2.6f);
-    g.setColour (hover ? juce::Colour (0xff203040).brighter (0.15f) : juce::Colour (0xff203040));
+    g.setColour (hover ? knob.brighter (0.15f) : knob);
     g.fillEllipse (face);
 
     // thin dark edge of the face
@@ -306,8 +306,8 @@ void ParamControl::paintKnob (juce::Graphics& g) const
 
 void ParamControl::paintToggle (juce::Graphics& g) const
 {
-    // a button without text: 64 x 32, the same look as the buttons in the toolbar
-    const auto button = juce::Rectangle<int> (64, 32).withCentre (graphicRect.getCentre());
+    // a button without text: 48 x 32, the same look as the buttons in the toolbar
+    const auto button = juce::Rectangle<int> (48, 32).withCentre (graphicRect.getCentre());
     const bool on = param.convertTo0to1 (value) > 0.5f;
     const bool down = hover && isMouseButtonDown();
 
@@ -542,7 +542,7 @@ public:
         const auto p = panel.toFloat();
         g.setColour (juce::Colours::black.withAlpha (0.5f));
         g.fillRoundedRectangle (p.translated (0.0f, 4.0f).expanded (2.0f), 12.0f);
-        g.setGradientFill (juce::ColourGradient (windowTop, 0.0f, p.getY(), window, 0.0f, p.getBottom(), false));
+        g.setGradientFill (juce::ColourGradient (windowTop, 0.0f, p.getY(), windowLow, 0.0f, p.getBottom(), false));
         g.fillRoundedRectangle (p, 10.0f);
         g.setColour (juce::Colours::white.withAlpha (0.18f));
         g.drawRoundedRectangle (p.reduced (0.5f), 10.0f, 1.0f);
@@ -789,7 +789,7 @@ ParamControl& GroupBox::add (std::unique_ptr<ParamControl> control)
 
 juce::Rectangle<float> GroupBox::getPocketBounds() const
 {
-    return getLocalBounds().toFloat().reduced ((float) gap).withTrimmedBottom ((float) captionHeight);
+    return getLocalBounds().toFloat().reduced ((float) outerGap).withTrimmedBottom ((float) captionHeight);
 }
 
 void GroupBox::paint (juce::Graphics& g)
@@ -801,7 +801,7 @@ void GroupBox::paint (juce::Graphics& g)
     // the top and left side lie in shadow and the walls on the bottom and right side are lit.
     const auto r = getPocketBounds();
     constexpr float corner = 8.0f;
-    constexpr float wall = 3.0f;
+    constexpr float wall = (float) wallWidth;
 
     juce::Path pocket;
     pocket.addRoundedRectangle (r, corner);
@@ -813,7 +813,7 @@ void GroupBox::paint (juce::Graphics& g)
 
         for (int i = 0; i < 5; ++i)
         {
-            const float o = 1.5f + 1.1f * (float) i;
+            const float o = wall - 1.5f + 1.1f * (float) i;      // the shadow starts at the inner edge of the walls
             g.setColour (juce::Colours::black.withAlpha (0.16f - 0.025f * (float) i));
             g.strokePath (pocket, juce::PathStrokeType (3.0f), juce::AffineTransform::translation (o, o));
         }
@@ -836,8 +836,8 @@ void GroupBox::paint (juce::Graphics& g)
             return q;
         };
 
-        const auto dark  = juce::Colour (0xff04070a);
-        const auto light = juce::Colour (0xff38424e);
+        const auto dark  = knobDark;       // the frame is a pocket: shaded on the top and left,
+        const auto light = knobLight;      // lit on the bottom and right (the other way round than a raised knob)
 
         struct Wall { juce::Path area; juce::Colour colour; };
         const Wall walls[] =
@@ -862,7 +862,7 @@ void GroupBox::paint (juce::Graphics& g)
     g.setColour (warm);                                           // same colour as the logo and the plugin name
     g.setFont (font (fontCaption));
     g.drawText (caption,
-                juce::Rectangle<float> (0.0f, (float) (getHeight() - gap - captionHeight - captionLift), (float) getWidth(), (float) captionHeight),
+                juce::Rectangle<float> (0.0f, (float) (getHeight() - outerGap - captionHeight - captionLift), (float) getWidth(), (float) captionHeight),
                 juce::Justification::centred, true);
 }
 
@@ -871,9 +871,7 @@ void GroupBox::resized()
     if (controls.empty())
         return;
 
-    auto inner = getPocketBounds().toNearestInt().reduced (padX, 0);
-    inner.removeFromTop (6);
-    inner.removeFromBottom (4);
+    auto inner = getPocketBounds().toNearestInt().reduced (innerGap);
 
     const int cellW = inner.getWidth() / (int) controls.size();
 
@@ -1000,7 +998,7 @@ namespace
 
         void paint (juce::Graphics& g) override
         {
-            g.setGradientFill (vertical (theme::windowTop, theme::window, getLocalBounds().toFloat()));
+            g.setGradientFill (vertical (theme::windowTop, theme::windowLow, getLocalBounds().toFloat()));
             g.fillAll();
 
             auto area = getLocalBounds().reduced (24);
@@ -1025,7 +1023,7 @@ namespace
 }
 
 AboutWindow::AboutWindow (const juce::String& pluginName, const juce::String& version, const juce::String& vendor)
-    : juce::DocumentWindow ("About " + pluginName, theme::window, juce::DocumentWindow::closeButton)
+    : juce::DocumentWindow ("About " + pluginName, theme::windowLow, juce::DocumentWindow::closeButton)
 {
     setUsingNativeTitleBar (true);
     setContentOwned (new AboutContent (pluginName, version, vendor), true);

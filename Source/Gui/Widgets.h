@@ -42,6 +42,10 @@ class ParamControl : public juce::Component
 public:
     enum class Style { knob, toggle };
 
+    // name, graphic and value form one block; the control is exactly as high as this block
+    static constexpr int nameHeight = 28, graphicHeight = 64, valueHeight = 28, blockGap = 2;
+    static constexpr int preferredHeight = nameHeight + blockGap + graphicHeight + blockGap + valueHeight;   // 124
+
     ParamControl (juce::RangedAudioParameter& parameter, const juce::String& label,
                   Style style, ParamFormat format = {});
     ~ParamControl() override;
@@ -106,16 +110,20 @@ private:
 class GroupBox : public juce::Component
 {
 public:
-    static constexpr int cellWidth   = 86;   // width of one control
-    static constexpr int gap         = 6;    // free space between the group edge and the pocket (left, right, top)
-    static constexpr int padX        = 6;    // free space between the pocket walls and the first / last control
-    static constexpr int captionHeight = 30; // strip below the pocket for the caption
-    static constexpr int captionLift = 2;    // the caption text sits this much higher in that strip
+    static constexpr int cellWidth     = 86;   // width of one control
+    static constexpr int outerGap      = 6;    // free space between the group edge and the 3D frame (pocket)
+    static constexpr int wallWidth     = 2;    // thickness of the bevelled walls (they lie inside the pocket)
+    static constexpr int innerGap      = 6;    // free space between the pocket edge and the controls, on all sides
+    static constexpr int captionHeight = 28;   // strip below the pocket for the caption
+    static constexpr int captionLift   = 2;    // the caption text sits this much higher in that strip
+
+    static constexpr int framePad = outerGap + innerGap;
+    static constexpr int preferredHeight = ParamControl::preferredHeight + 2 * framePad + captionHeight;   // 172
 
     explicit GroupBox (const juce::String& captionText) : caption (captionText) {}
 
     ParamControl& add (std::unique_ptr<ParamControl> control);
-    int getPreferredWidth() const noexcept   { return (int) controls.size() * cellWidth + 2 * (gap + padX); }
+    int getPreferredWidth() const noexcept   { return (int) controls.size() * cellWidth + 2 * framePad; }
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -144,7 +152,7 @@ private:
 class ParamPage : public juce::Component
 {
 public:
-    static constexpr int margin = 10, topMargin = 12, bottomMargin = 6, hGap = 0, vGap = 0;
+    static constexpr int margin = 8, topMargin = 12, bottomMargin = 6, hGap = 0, vGap = 0;
 
     /** width > 0: fixed width in pixels; width <= 0 (or no component): flexible, shares the free space */
     struct Item { juce::Component* component = nullptr; int width = 0; };

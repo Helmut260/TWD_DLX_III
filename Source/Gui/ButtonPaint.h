@@ -17,10 +17,11 @@ inline void drawGatewayButton (juce::Graphics& g, juce::Rectangle<int> bounds, b
     constexpr float corner = 7.0f;                               // centre line of the edge: outer radius 8, inner radius 6
     const auto r = bounds.toFloat().reduced (1.0f);                 // the 2 px edge lies inside the bounds
 
-    // flat face: dark blue like the knobs, amber when on (mean of the former amber gradient)
-    auto face = on ? juce::Colour (0xffc59d2c) : juce::Colour (0xff203040);
-    auto lightEdge = on ? face.brighter (0.7f) : juce::Colour (0xff38424e);
-    auto darkEdge  = on ? face.darker (0.8f)   : juce::Colour (0xff04070a);
+    // Off: the face is theme::knob (like the knobs) and the edge is knobLight / knobDark (like the knobs).
+    // On: flat amber (mean of the former amber gradient) with a lighter / darker amber edge.
+    auto face = on ? juce::Colour (0xffc59d2c) : knob;
+    auto lightEdge = on ? face.brighter (0.7f) : knobLight;
+    auto darkEdge  = on ? face.darker (0.8f)   : knobDark;
 
     if (isMouseOver && ! on)  face = face.brighter (0.15f);
     if (isButtonDown)         { face = face.darker (0.15f); std::swap (lightEdge, darkEdge); }

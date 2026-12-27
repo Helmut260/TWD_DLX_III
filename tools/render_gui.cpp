@@ -31,7 +31,9 @@ int main (int argc, char** argv)
 
     if (argc > 2)
         editor->setSize (juce::jmax (100, juce::String (argv[2]).getIntValue()),
-                         juce::roundToInt (juce::String (argv[2]).getIntValue() * 434.0 / 842.0));
+                         juce::roundToInt (juce::String (argv[2]).getIntValue() * 422.0 / 838.0));
+
+    processor.apvts.getParameter ("tube1")->setValueNotifyingHost (0.0f);      // Tube 1 = 12AY7 (button off)
 
     const char* names[] = { "main", "options", "main_cd" };
 

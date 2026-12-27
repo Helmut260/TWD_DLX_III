@@ -14,15 +14,15 @@ public:
     {
         using namespace theme;
 
-        setColour (juce::ResizableWindow::backgroundColourId, window);
+        setColour (juce::ResizableWindow::backgroundColourId, windowLow);
         setColour (juce::DocumentWindow::textColourId, text);
 
-        setColour (juce::TextButton::buttonColourId,   juce::Colour (0xff203040));
+        setColour (juce::TextButton::buttonColourId,   knob);
         setColour (juce::TextButton::buttonOnColourId, accent);
         setColour (juce::TextButton::textColourOffId,  juce::Colours::white);
         setColour (juce::TextButton::textColourOnId,   juce::Colours::black);
 
-        setColour (juce::PopupMenu::backgroundColourId,            toolbarLow);
+        setColour (juce::PopupMenu::backgroundColourId,            windowTop);
         setColour (juce::PopupMenu::textColourId,                  text);
         setColour (juce::PopupMenu::headerTextColourId,            textDim);
         setColour (juce::PopupMenu::highlightedBackgroundColourId, accentDark);
@@ -36,7 +36,7 @@ public:
         setColour (juce::TextEditor::highlightedTextColourId, text);
         setColour (juce::CaretComponent::caretColourId,       accentLight);
 
-        setColour (juce::AlertWindow::backgroundColourId, toolbarLow);
+        setColour (juce::AlertWindow::backgroundColourId, windowTop);
         setColour (juce::AlertWindow::textColourId,       text);
         setColour (juce::AlertWindow::outlineColourId,    outline);
     }

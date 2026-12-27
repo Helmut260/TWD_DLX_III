@@ -73,7 +73,7 @@ private:
     Content content;
     juce::Label nameLabel;
     gui::PresetSelector presetSelector;
-    juce::TextButton mainButton { "Main" }, optionsButton { "Options" }, aboutButton { "About" };
+    juce::TextButton mainButton { "Main" }, optionsButton { "Options" }, aboutButton { "?" };
     gui::ParamPage mainPage, optionsPage;
 
     std::vector<gui::ParamControl*> controls;
