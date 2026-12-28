@@ -60,7 +60,8 @@ private:
     void handlePresetMenu (int result);
     void loadPresetFile (const juce::File&);
     void closeAbout();
-    void takeScreenshot();                                        // asks what to do with the picture
+    void takeScreenshot();
+    void openScreenshotFolder();                                        // asks what to do with the picture
     bool keyPressed (const juce::KeyPress&) override;
     void updatePresetText();
 

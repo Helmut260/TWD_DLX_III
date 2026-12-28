@@ -474,7 +474,7 @@ void TwdDlxEditor::showMainMenu()
 {
     // sizes in the preferred-number series R10 (ISO 266 third-octave steps)
     static constexpr int sizes[] = { 50, 63, 80, 100, 125, 160, 200 };
-    static constexpr int firstSizeId = 100, screenshotId = 200, aboutId = 201;     // (static: used in the lambda below)
+    static constexpr int firstSizeId = 100, screenshotId = 200, screenshotFolderId = 201, aboutId = 202;     // (static: used in the lambda below)
 
     juce::PopupMenu menu;
     const int current = getGuiSize();
@@ -484,6 +484,8 @@ void TwdDlxEditor::showMainMenu()
 
     menu.addSeparator();
     menu.addItem (screenshotId, "Screenshot (F12)");
+    menu.addItem (screenshotFolderId, "Open screenshot folder");
+    menu.addSeparator();
     menu.addItem (aboutId, "About");
 
     juce::Component::SafePointer<TwdDlxEditor> safe (this);
@@ -496,6 +498,8 @@ void TwdDlxEditor::showMainMenu()
 
                             if (result == screenshotId)
                                 safe->takeScreenshot();
+                            else if (result == screenshotFolderId)
+                                safe->openScreenshotFolder();
                             else if (result == aboutId)
                                 safe->showAbout();
                             else
@@ -544,11 +548,10 @@ void TwdDlxEditor::takeScreenshot()
     juce::PopupMenu::dismissAllActiveMenus();
 
     juce::PopupMenu menu;
-    menu.addItem (1, "Copy to clipboard and save file");
-    menu.addItem (2, "Copy to clipboard only");
-    menu.addItem (3, "Save file only");
+    menu.addItem (1, "Copy to clipboard");
+    menu.addItem (2, "Save as file");
     menu.addSeparator();
-    menu.addItem (4, "Cancel");
+    menu.addItem (3, "Cancel");
 
     juce::Component::SafePointer<TwdDlxEditor> safe (this);
     const auto centre = getScreenBounds().getCentre();
@@ -558,13 +561,13 @@ void TwdDlxEditor::takeScreenshot()
                             .withMinimumWidth (260),
                         [safe, image] (int choice)
                         {
-                            if (safe == nullptr || choice < 1 || choice > 3)
+                            if (safe == nullptr || choice < 1 || choice > 2)
                                 return;
 
                             juce::MemoryOutputStream png;
                             juce::PNGImageFormat().writeImageToStream (image, png);
 
-                            if (choice != 3)                                    // clipboard
+                            if (choice == 1)                                    // clipboard
                             {
                                 const juce::Image::BitmapData data (image, juce::Image::BitmapData::readOnly);
                                 std::vector<unsigned char> bgra ((size_t) data.width * (size_t) data.height * 4);
@@ -583,7 +586,7 @@ void TwdDlxEditor::takeScreenshot()
                                                                             "The picture could not be copied to the clipboard.");
                             }
 
-                            if (choice != 2)                                    // file
+                            if (choice == 2)                                    // file
                             {
                                 const auto file = nextScreenshotFile (TwdDlxAudioProcessor::getScreenshotDirectory());
 
@@ -592,6 +595,14 @@ void TwdDlxEditor::takeScreenshot()
                                                                             "The file could not be saved:\n" + file.getFullPathName());
                             }
                         });
+}
+
+void TwdDlxEditor::openScreenshotFolder()
+{
+    const auto folder = TwdDlxAudioProcessor::getScreenshotDirectory();
+    folder.createDirectory();
+    folder.startAsProcess();
+    explorerRaiser.start (folder.getFileName());           // Explorer may open behind an always-on-top host
 }
 
 bool TwdDlxEditor::keyPressed (const juce::KeyPress& key)

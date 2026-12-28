@@ -23,12 +23,12 @@ C++ port of the JSFX *TWD DLX III* by Helmut Keller Audio.
 
 * **Main / Options** switch between the two parameter pages (Options: Power, Speaker Resonance, Speaker Inductance).
 * **Menu button** (three bars): *GUI size 50 % ... 200 %* (preferred numbers 50, 63, 80, 100, 125, 160, 200),
-  *Screenshot (F12)* and *About*. *About* shows plugin name, version, manufacturer and a link to the website in
+  *Screenshot (F12)*, *Open screenshot folder* and *About*. *About* shows plugin name, version, manufacturer and a link to the website in
   an overlay inside the plugin window (dimmed background, title bar with close button; a click outside, `Esc`
   or the close button close it).
 * **Screenshot** (`F12` while the plugin window has the keyboard focus, or via the menu): the picture of the
   plugin window (including an open menu, keypad or About overlay) is taken first; then a small menu asks for
-  *clipboard + file*, *clipboard only*, *file only* or *Cancel*. Files: `Documents\Helmut Keller Audio\TWD DLX III\Screenshots\Twd3_0001.png`,
+  *Copy to clipboard*, *Save as file* or *Cancel*. Files: `Documents\Helmut Keller Audio\TWD DLX III\Screenshots\Twd3_0001.png`,
   `Twd3_0002.png`, ... (next number = highest number + 1); the size follows the Windows display scaling.
 * **Preset selector**: click to open a menu with the presets from the preset folder, *Load preset file...*,
   *Save preset* (asks before overwriting an existing file), *Save preset as...* and *Open preset folder*. Presets are XML files (`.twd3preset`) in
