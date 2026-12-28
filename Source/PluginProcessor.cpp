@@ -51,8 +51,8 @@ namespace
                 if (! parseLeadingNumber (text, f))
                     return 0.0f;
 
-                // a frequency typed without unit below 20 can only mean kHz (the lowest frequency is 20 Hz)
-                if (isFrequency && (text.containsIgnoreCase ("k") || (! text.containsIgnoreCase ("hz") && f < 20.0)))
+                // "k" = kilo; without it the number is in Hz
+                if (isFrequency && text.containsIgnoreCase ("k"))
                     f *= 1000.0;
 
                 return f > 0.0 ? (float) (20.0 * std::log10 (f)) : 0.0f;

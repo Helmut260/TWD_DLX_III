@@ -220,7 +220,7 @@ class AboutOverlay : public juce::Component
 {
 public:
     // panel layout (logical pixels)
-    static constexpr int panelWidth = 360, titleHeight = 42, bodyPadTop = 22, bodyPadBottom = 26;
+    static constexpr int panelWidth = 360, titleHeight = 38, bodyPadTop = 22, bodyPadBottom = 26;
     static constexpr int nameRow = 44, textRow = 36, linkRow = 32;
     static constexpr int panelHeight = titleHeight + bodyPadTop + bodyPadBottom + nameRow + 2 * textRow + linkRow;
 

@@ -48,7 +48,7 @@ static void testGui (TwdDlxAudioProcessor& proc)
     CHECK (ed != nullptr, "createEditor() did not return a TwdDlxEditor");
     if (ed == nullptr) return;
 
-    CHECK (ed->getWidth() == 838 && ed->getHeight() == 422, "unexpected editor size %d x %d", ed->getWidth(), ed->getHeight());
+    CHECK (ed->getWidth() == 838 && ed->getHeight() == 418, "unexpected editor size %d x %d", ed->getWidth(), ed->getHeight());
 
     // every parameter has a control
     for (auto* p : proc.getParameters())
@@ -200,13 +200,18 @@ static void testGui (TwdDlxAudioProcessor& proc)
     CHECK (near (paramValue (proc, IDs::fm), 57.0f), "typed 700 Hz: expected 57 dBHz, got %f", paramValue (proc, IDs::fm));
     ed->findControl (IDs::fs)->commitText ("1,25k");                   // 61.9 dBHz -> 62
     CHECK (near (paramValue (proc, IDs::fs), 62.0f), "typed 1,25k: expected 62 dBHz, got %f", paramValue (proc, IDs::fs));
-    ed->findControl (IDs::fs)->commitText ("2");                       // no unit and < 20: kHz
-    CHECK (near (paramValue (proc, IDs::fs), 66.0f), "typed 2 (kHz): expected 66 dBHz, got %f", paramValue (proc, IDs::fs));
+    ed->findControl (IDs::fs)->commitText ("2k");                      // "k" = kilo
+    CHECK (near (paramValue (proc, IDs::fs), 66.0f), "typed 2k: expected 66 dBHz, got %f", paramValue (proc, IDs::fs));
+    ed->findControl (IDs::fs)->commitText ("2");                       // no unit: Hz (below the range: the lowest value)
+    CHECK (near (paramValue (proc, IDs::fs), proc.apvts.getParameter (IDs::fs)->convertFrom0to1 (0.0f)),
+           "typed 2 (Hz): expected the lowest value, got %f", paramValue (proc, IDs::fs));
+    ed->findControl (IDs::fs)->commitText ("630");                     // 630 Hz = 56 dBHz
+    CHECK (near (paramValue (proc, IDs::fs), 56.0f), "typed 630 (Hz): expected 56 dBHz, got %f", paramValue (proc, IDs::fs));
     ed->findControl (IDs::qp)->commitText ("2");                       // Q 2 = 6 dB
     CHECK (near (paramValue (proc, IDs::qp), 6.0f), "typed Q 2: expected 6 dB, got %f", paramValue (proc, IDs::qp));
 
     // window size is stored in the state and restored
-    ed->setSize (1200, 604);
+    ed->setSize (1200, 599);
     CHECK ((int) proc.apvts.state.getProperty ("uiWidth") == 1200, "window width not stored");
     base.reset();
     std::unique_ptr<juce::AudioProcessorEditor> again (proc.createEditor());
@@ -225,9 +230,9 @@ static void testGui (TwdDlxAudioProcessor& proc)
                TwdDlxEditor::nextScreenshotFile (dir).getFileName().toRawUTF8());
         dir.deleteRecursively();
 
-        again->setSize (838, 422);
+        again->setSize (838, 418);
         const auto shot = dynamic_cast<TwdDlxEditor*> (again.get())->captureWindow();
-        CHECK (shot.getWidth() >= 838 && shot.getHeight() >= 422, "screenshot size %d x %d", shot.getWidth(), shot.getHeight());
+        CHECK (shot.getWidth() >= 838 && shot.getHeight() >= 418, "screenshot size %d x %d", shot.getWidth(), shot.getHeight());
     }
 
     // limits 50 % ... 200 %, sizes from the menu
@@ -236,10 +241,10 @@ static void testGui (TwdDlxAudioProcessor& proc)
     {
         auto* e = dynamic_cast<TwdDlxEditor*> (again.get());
         e->setGuiSize (63);
-        CHECK (e->getWidth() == 528 && e->getHeight() == 266, "63 %%: %d x %d", e->getWidth(), e->getHeight());
+        CHECK (e->getWidth() == 528 && e->getHeight() == 263, "63 %%: %d x %d", e->getWidth(), e->getHeight());
         CHECK (e->getGuiSize() == 63, "getGuiSize %d", e->getGuiSize());
         e->setGuiSize (100);
-        CHECK (e->getWidth() == 838 && e->getHeight() == 422, "100 %%: %d x %d", e->getWidth(), e->getHeight());
+        CHECK (e->getWidth() == 838 && e->getHeight() == 418, "100 %%: %d x %d", e->getWidth(), e->getHeight());
 
         // menus are children of the (scaled) content: the choice menu of the Circuit knob stays inside the window
         for (int percent : { 100, 50, 160 })
@@ -250,7 +255,7 @@ static void testGui (TwdDlxAudioProcessor& proc)
                 auto* menuWindow = juce::Component::getCurrentlyModalComponent (0);
                 CHECK (menuWindow != nullptr, "choice menu did not open at %d %%", percent);
                 if (menuWindow != nullptr)
-                    CHECK (juce::Rectangle<int> (0, 0, 838, 422).contains (menuWindow->getBounds()), "choice menu outside the window at %d %%: %s",
+                    CHECK (juce::Rectangle<int> (0, 0, 838, 418).contains (menuWindow->getBounds()), "choice menu outside the window at %d %%: %s",
                            percent, menuWindow->getBounds().toString().toRawUTF8());
                 juce::PopupMenu::dismissAllActiveMenus();
             }

@@ -35,8 +35,9 @@ inline const juce::Colour buttonOnDark  { 0xff806000 };   // RGB (128, 96, 0)
 
 
 // text
-inline const juce::Colour text        { 0xffffffff };   // RGB (255, 255, 255): preset field, parameter names and values, buttons (off), menus
-inline const juce::Colour textDim     { 0xffc0c0c0 };   // RGB (192, 192, 192): secondary text (manufacturer in the About window, menu headers)
+inline const juce::Colour text        { 0xffffffff };   // RGB (255, 255, 255): preset field, parameter names and values, buttons (off), menus, About title and version, keypad title
+inline const juce::Colour textDim     { 0xffc0c0c0 };   // RGB (192, 192, 192): secondary text (menu headers)
+inline const juce::Colour url         { 0xffc0e0ff };   // RGB (192, 224, 255): link to the website (About overlay)
 inline const juce::Colour textDark    { 0xff000000 };   // RGB (0, 0, 0): text on the buttons in the ON state
 
 // font sizes (logical pixels)
@@ -45,11 +46,12 @@ inline constexpr float fontCaption = 24.0f;     // group captions
 inline constexpr float fontButton  = 24.0f;     // toolbar buttons, preset field, menus
 inline constexpr float fontTitle   = 32.0f;     // plugin name in the toolbar
 inline constexpr float fontLogo    = 70.0f;     // manufacturer text
+inline constexpr float fontUrl     = 20.0f;     // link to the website (About overlay)
 
 // size of the GUI in logical pixels; the whole GUI is scaled when the window is resized
 inline constexpr int baseWidth     = 838;
-inline constexpr int baseHeight    = 422;
-inline constexpr int toolbarHeight = 52;
+inline constexpr int baseHeight    = 418;
+inline constexpr int toolbarHeight = 48;
 
 inline constexpr const char* typeface = "Segoe UI";     // falls back to the system default if missing
 

@@ -8,7 +8,7 @@ namespace
     using IDs = TwdDlxAudioProcessor::IDs;
 
     constexpr int kFirstPresetId = 100;
-    // window size: 50 % ... 200 % of the base size (100 % = 838 x 422)
+    // window size: 50 % ... 200 % of the base size (100 % = 838 x 418)
     constexpr int kMinWidth = gui::theme::baseWidth / 2, kMaxWidth = gui::theme::baseWidth * 2;
 }
 
@@ -166,12 +166,12 @@ void TwdDlxEditor::buildToolbar()
     menuButton.onClick = [this] { showMainMenu(); };
 
     // left to right: name | preset selector | Main Options | menu button
-    constexpr int y = 10, h = 32, buttonW = 82, aboutW = 32;
+    constexpr int h = 32, y = (toolbarHeight - h) / 2, buttonW = 82, aboutW = 32;
     constexpr int nameLeft = 22,        // window border -> plugin name
                   nameToPreset = 32,    // plugin name -> preset selector
                   presetToMain = 32,    // preset selector -> Main
                   radioToAbout = 8,     // Options -> menu button
-                  aboutRight = 14;      // menu button -> window border
+                  aboutRight = 8;       // menu button -> window border
 
     nameLabel.setBorderSize ({ 0, 0, 0, 0 });                // the text starts exactly at the given x
     const int nameW = juce::GlyphArrangement::getStringWidthInt (font (fontTitle, true), plugininfo::name);

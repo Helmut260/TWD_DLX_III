@@ -54,8 +54,8 @@ namespace
     {
         double f = p.number;
 
-        // a frequency typed without unit that is below 20 can only mean kHz (the lowest frequency is 20 Hz)
-        if (frequencyInput && (p.kilo || (! p.hertz && f < 20.0)))
+        // "k" = kilo; without it the number is in Hz
+        if (frequencyInput && p.kilo)
             f *= 1000.0;
 
         if (! (f > 0.0))
@@ -425,10 +425,42 @@ void ParamControl::mouseWheelMove (const juce::MouseEvent&, const juce::MouseWhe
 // KeypadOverlay: modal on-screen number pad (mouse, pen, touch and keyboard)
 namespace
 {
+// The panel of the About overlay and of the keypad: shadow, surface like the plugin window, title bar with
+// lines, shadow below the bar and a bevelled frame. (The caller draws the title text.)
+static void paintFramedPanel (juce::Graphics& g, juce::Rectangle<int> p, int titleHeight)
+{
+    using namespace theme;
+    const auto pf = p.toFloat();
+
+    g.setColour (juce::Colours::black.withAlpha (0.5f));
+    g.fillRect (pf.translated (0.0f, 4.0f).expanded (2.0f));
+
+    g.setGradientFill (juce::ColourGradient (windowTop, 0.0f, pf.getY(), windowLow, 0.0f, pf.getBottom(), false));
+    g.fillRect (pf);
+
+    const auto bar = p.withHeight (titleHeight);
+    g.setColour (windowTop);
+    g.fillRect (bar);
+    g.setColour (juce::Colours::black.withAlpha (0.85f));
+    g.fillRect (bar.getX(), bar.getBottom() - 1, bar.getWidth(), 1);
+    g.setColour (juce::Colours::white.withAlpha (0.07f));
+    g.fillRect (bar.getX(), bar.getBottom(), bar.getWidth(), 1);
+    g.fillRect (bar.getX(), bar.getY(), bar.getWidth(), 1);
+
+    g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.45f), 0.0f, (float) bar.getBottom() + 1.0f,
+                                             juce::Colours::transparentBlack, 0.0f, (float) bar.getBottom() + 9.0f, false));
+    g.fillRect (bar.getX(), bar.getBottom() + 1, bar.getWidth(), 8);
+
+    g.setColour (juce::Colours::white.withAlpha (0.10f));
+    g.drawRect (p.withTrimmedBottom (1), 1);
+    g.setColour (juce::Colours::black.withAlpha (0.7f));
+    g.drawRect (p.reduced (1).withTrimmedTop (1), 1);
+}
+
 class KeypadKey : public juce::Component
 {
 public:
-    enum class Kind { text, ok, cancel, erase };
+    enum class Kind { text, ok, erase };
 
     KeypadKey (Kind k, const juce::String& l, std::function<void()> click)
         : kind (k), label (l), onClick (std::move (click))
@@ -463,11 +495,6 @@ public:
                 p.lineTo (c.x - s * 0.3f, c.y + s * 0.8f);
                 p.lineTo (c.x + s * 1.2f, c.y - s * 0.9f);
             }
-            else if (kind == Kind::cancel)
-            {
-                p.startNewSubPath (c.x - s, c.y - s);  p.lineTo (c.x + s, c.y + s);
-                p.startNewSubPath (c.x + s, c.y - s);  p.lineTo (c.x - s, c.y + s);
-            }
             else   // erase: arrow to the left
             {
                 p.startNewSubPath (c.x + s * 1.3f, c.y);  p.lineTo (c.x - s * 1.3f, c.y);
@@ -500,32 +527,41 @@ class KeypadOverlay : public juce::Component
 public:
     using Done = std::function<void (bool commit, const juce::String& text)>;
 
-    KeypadOverlay (const juce::String& title, const juce::String& currentText, bool withK,
+    KeypadOverlay (const juce::String& title, const juce::String& currentText,
                    juce::Rectangle<int> anchorArea, std::function<juce::String (const juce::String&)> previewFn, Done doneFn)
         : caption (title), text (currentText), anchor (anchorArea), preview (std::move (previewFn)), done (std::move (doneFn))
     {
         setWantsKeyboardFocus (true);
         using K = KeypadKey::Kind;
 
-        auto addKey = [this] (K kind, const juce::String& label, std::function<void()> fn)
-        {
-            keys.push_back (std::make_unique<KeypadKey> (kind, label, std::move (fn)));
-            addAndMakeVisible (*keys.back());
-            return keys.back().get();
-        };
+        // the keys: "<" = back space, "OK" = enter, "" = empty cell. (More columns, e.g. for u, m, M, later.)
+        static const char* const grid[numRows][numCols] = { { "7", "8", "9", "k" },
+                                                            { "4", "5", "6", ""  },
+                                                            { "1", "2", "3", "<" },
+                                                            { "0", ".", "-", "OK" } };
 
-        for (auto d : { "7", "8", "9" })  addKey (K::text, d, [this, d] { typeChar (d[0]); });
-        addKey (K::erase, {}, [this] { backspace(); });
-        for (auto d : { "4", "5", "6" })  addKey (K::text, d, [this, d] { typeChar (d[0]); });
-        addKey (K::text, juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x92")), [this] { typeChar ('-'); });
-        for (auto d : { "1", "2", "3" })  addKey (K::text, d, [this, d] { typeChar (d[0]); });
-        addKey (K::text, ".", [this] { typeChar ('.'); });
-        addKey (K::cancel, {}, [this] { done (false, {}); });
-        addKey (K::text, "0", [this] { typeChar ('0'); });
-        if (withK)
-            addKey (K::text, "k", [this] { typeChar ('k'); });
-        addKey (K::ok, {}, [this] { done (true, text); });
-        okSpansTwo = ! withK;
+        for (int row = 0; row < numRows; ++row)
+            for (int col = 0; col < numCols; ++col)
+            {
+                const juce::String label (grid[row][col]);
+
+                if (label.isEmpty())
+                    continue;
+
+                std::unique_ptr<KeypadKey> key;
+
+                if (label == "<")        key = std::make_unique<KeypadKey> (K::erase, juce::String(), [this] { backspace(); });
+                else if (label == "OK")  key = std::make_unique<KeypadKey> (K::ok, juce::String(), [this] { done (true, text); });
+                else if (label == "-")   key = std::make_unique<KeypadKey> (K::text, juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x92")),
+                                                                            [this] { typeChar ('-'); });
+                else                     key = std::make_unique<KeypadKey> (K::text, label, [this, label] { typeChar (label[0]); });
+
+                addAndMakeVisible (*key);
+                keys.push_back ({ std::move (key), row, col });
+            }
+
+        closeButton.onClick = [this] { done (false, {}); };
+        addAndMakeVisible (closeButton);
     }
 
     void paint (juce::Graphics& g) override
@@ -534,17 +570,11 @@ public:
 
         g.fillAll (juce::Colours::black.withAlpha (0.45f));     // dims the plugin; a tap here cancels
 
-        const auto p = panel.toFloat();
-        g.setColour (juce::Colours::black.withAlpha (0.5f));
-        g.fillRoundedRectangle (p.translated (0.0f, 4.0f).expanded (2.0f), 10.0f);
-        g.setGradientFill (juce::ColourGradient (windowTop, 0.0f, p.getY(), windowLow, 0.0f, p.getBottom(), false));
-        g.fillRoundedRectangle (p, 8.0f);
-        g.setColour (knobLight);
-        g.drawRoundedRectangle (p.reduced (0.5f), 8.0f, 1.0f);
+        paintFramedPanel (g, panel, titleBarHeight);
 
-        // title and display
-        g.setColour (warm);
-        g.setFont (font (21.0f));
+        // title: the parameter name
+        g.setColour (theme::text);
+        g.setFont (font (fontLabel));
         g.drawText (caption, titleRect, juce::Justification::centred, true);
 
         g.setColour (inset);
@@ -575,41 +605,25 @@ public:
 
     void resized() override
     {
-        const int u = unit();
-        const int w = 4 * 52 * u / 10 + 3 * 6 * u / 10 + 2 * 8 * u / 10;      // unit() = 10 * scale
-        const int keyW = 52 * u / 10, keyH = 44 * u / 10, gap = 6 * u / 10, pad = 8 * u / 10;
-        const int titleH = 24 * u / 10, dispH = 62 * u / 10;
-        const int h = pad + titleH + dispH + gap + 4 * keyH + 3 * gap + pad;
+        const int keyW = 52, keyH = 44, gap = 6, pad = 8;
+        const int w = numCols * keyW + (numCols - 1) * gap + 2 * pad;
+        const int dispH = 62;
+        const int h = titleBarHeight + pad + dispH + gap + numRows * keyH + (numRows - 1) * gap + pad;
 
         auto b = getLocalBounds();
         panel = juce::Rectangle<int> (w, h).withCentre ({ juce::jlimit (w / 2 + 6, juce::jmax (w / 2 + 6, b.getWidth() - w / 2 - 6), anchor.getCentreX()),
                                                          juce::jlimit (h / 2 + 6, juce::jmax (h / 2 + 6, b.getHeight() - h / 2 - 6), anchor.getCentreY()) });
 
-        auto r = panel.reduced (pad);
-        titleRect = r.removeFromTop (titleH);
+        // title bar with the close button (the same as in the About overlay)
+        titleRect = panel.withHeight (titleBarHeight).withTrimmedLeft (36).withTrimmedRight (36);
+        closeButton.setBounds (panel.getRight() - 2 - 32, panel.getY() + (titleBarHeight - 32) / 2, 32, 32);
+
+        auto r = panel.withTrimmedTop (titleBarHeight).reduced (pad);
         displayRect = r.removeFromTop (dispH);
         r.removeFromTop (gap);
 
-        for (int row = 0; row < 4; ++row)
-        {
-            auto line = r.removeFromTop (keyH);
-            r.removeFromTop (row < 3 ? gap : 0);
-
-            for (int col = 0; col < 4; ++col)
-            {
-                const int idx = row * 4 + col;
-                if (idx >= (int) keys.size())
-                    break;
-
-                auto cell = line.removeFromLeft (keyW);
-                line.removeFromLeft (col < 3 ? gap : 0);
-
-                if (okSpansTwo && idx == (int) keys.size() - 1)
-                    cell = cell.withWidth (cell.getWidth() + gap + keyW);     // OK takes the free slot, too
-
-                keys[(size_t) idx]->setBounds (cell);
-            }
-        }
+        for (auto& k : keys)
+            k.key->setBounds (r.getX() + k.col * (keyW + gap), r.getY() + k.row * (keyH + gap), keyW, keyH);
     }
 
     void mouseDown (const juce::MouseEvent& e) override
@@ -636,12 +650,6 @@ public:
     }
 
 private:
-    int unit() const
-    {
-        // 10 = one logical pixel; never smaller than 1.0 so the keys stay big enough for a finger
-        return 10;
-    }
-
     void typeChar (juce::juce_wchar c)
     {
         if (fresh) { text.clear(); fresh = false; }
@@ -681,8 +689,12 @@ private:
     juce::Rectangle<int> anchor, panel, titleRect, displayRect;
     std::function<juce::String (const juce::String&)> preview;
     Done done;
-    std::vector<std::unique_ptr<KeypadKey>> keys;
-    bool fresh = true, okSpansTwo = false;
+    struct PlacedKey { std::unique_ptr<KeypadKey> key; int row, col; };
+    std::vector<PlacedKey> keys;
+    static constexpr int numRows = 4, numCols = 4;
+    bool fresh = true;
+    static constexpr int titleBarHeight = 38;                   // like the About overlay
+    IconButton closeButton { IconButton::Icon::close };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (KeypadOverlay)
 };
@@ -705,7 +717,6 @@ void ParamControl::showKeypad()
 
     const auto anchor = host->getLocalArea (this, valueRect);
     const auto current = format.toText (value);
-    const bool hz = current.endsWithIgnoreCase ("Hz");
 
     juce::Component::SafePointer<ParamControl> safe (this);
 
@@ -719,7 +730,7 @@ void ParamControl::showKeypad()
         return juce::String (juce::CharPointer_UTF8 ("\xe2\x86\x92 ")) + safe->format.toText (safe->snap (v));
     };
 
-    keypad = std::make_unique<KeypadOverlay> (label, current, hz, anchor, preview,
+    keypad = std::make_unique<KeypadOverlay> (label, current, anchor, preview,
                                               [safe] (bool commit, const juce::String& text)
                                               {
                                                   if (safe != nullptr)
@@ -987,10 +998,11 @@ void PresetSelector::paintButton (juce::Graphics& g, bool isMouseOver, bool isBu
 // IconButton
 void IconButton::paintButton (juce::Graphics& g, bool, bool isButtonDown)
 {
-    GatewayLookAndFeel::drawGatewayButton (g, getLocalBounds(), false, isButtonDown);
+    const bool on = icon == Icon::close;                     // the close button is drawn as an ON button
+    GatewayLookAndFeel::drawGatewayButton (g, getLocalBounds(), on, isButtonDown);
 
     const auto c = getLocalBounds().toFloat().getCentre();
-    g.setColour (theme::text);
+    g.setColour (on ? theme::textDark : theme::text);
 
     if (icon == Icon::menu)                                  // three bars
     {
@@ -1014,8 +1026,8 @@ AboutOverlay::AboutOverlay (const juce::String& n, const juce::String& v, const 
                             const juce::String& url, std::function<void()> onClose)
     : name (n), version (v), vendor (m), close (std::move (onClose)), link (url, juce::URL (url))
 {
-    link.setFont (theme::font (20.0f), false, juce::Justification::centred);
-    link.setColour (juce::HyperlinkButton::textColourId, theme::buttonOnLight);
+    link.setFont (theme::font (theme::fontUrl), false, juce::Justification::centred);
+    link.setColour (juce::HyperlinkButton::textColourId, theme::url);
     link.setTooltip ({});
     addAndMakeVisible (link);
 
@@ -1029,8 +1041,8 @@ void AboutOverlay::resized()
 {
     panel = juce::Rectangle<int> (panelWidth, panelHeight).withCentre (getLocalBounds().getCentre());
 
-    // the button is centred in the title bar; 14 to the right border like in the toolbar of the plugin window
-    closeButton.setBounds (panel.getRight() - 14 - 32, panel.getY() + (titleHeight - 32) / 2, 32, 32);
+    // centred in the title bar, 2 to the right border
+    closeButton.setBounds (panel.getRight() - 2 - 32, panel.getY() + (titleHeight - 32) / 2, 32, 32);
     link.setBounds (panel.getX(), panel.getY() + titleHeight + bodyPadTop + nameRow + 2 * textRow, panelWidth, linkRow);
 }
 
@@ -1058,50 +1070,26 @@ void AboutOverlay::paint (juce::Graphics& g)
     g.fillAll (juce::Colours::black.withAlpha (0.45f));      // dims the plugin
 
     const auto p = panel;
-    const auto pf = p.toFloat();
-
-    g.setColour (juce::Colours::black.withAlpha (0.5f));
-    g.fillRect (pf.translated (0.0f, 4.0f).expanded (2.0f));
-
-    // the same surface as the plugin window: gradient, toolbar, bevelled frame
-    g.setGradientFill (juce::ColourGradient (windowTop, 0.0f, pf.getY(), windowLow, 0.0f, pf.getBottom(), false));
-    g.fillRect (pf);
-
+    paintFramedPanel (g, p, titleHeight);
     const auto bar = p.withHeight (titleHeight);
-    g.setColour (windowTop);
-    g.fillRect (bar);
-    g.setColour (juce::Colours::black.withAlpha (0.85f));
-    g.fillRect (bar.getX(), bar.getBottom() - 1, bar.getWidth(), 1);
-    g.setColour (juce::Colours::white.withAlpha (0.07f));
-    g.fillRect (bar.getX(), bar.getBottom(), bar.getWidth(), 1);
-    g.fillRect (bar.getX(), bar.getY(), bar.getWidth(), 1);
-
-    g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.45f), 0.0f, (float) bar.getBottom() + 1.0f,
-                                             juce::Colours::transparentBlack, 0.0f, (float) bar.getBottom() + 9.0f, false));
-    g.fillRect (bar.getX(), bar.getBottom() + 1, bar.getWidth(), 8);
-
-    g.setColour (juce::Colours::white.withAlpha (0.10f));
-    g.drawRect (p.withTrimmedBottom (1), 1);
-    g.setColour (juce::Colours::black.withAlpha (0.7f));
-    g.drawRect (p.reduced (1).withTrimmedTop (1), 1);
 
     // title bar
-    g.setColour (warm);
-    g.setFont (font (fontTitle, true));
-    g.drawText ("About", bar.withTrimmedLeft (22).withTrimmedRight (60), juce::Justification::centredLeft, false);
+    g.setColour (theme::text);
+    g.setFont (font (fontLabel));
+    g.drawText ("About", bar, juce::Justification::centred, false);
 
     // text
     auto area = p.withTrimmedTop (titleHeight).withTrimmedTop (bodyPadTop).withTrimmedBottom (bodyPadBottom);
 
-    g.setColour (theme::text);
+    g.setColour (warm);
     g.setFont (font (fontTitle, true));
     g.drawText (name, area.removeFromTop (nameRow), juce::Justification::centred);
 
-    g.setColour (warm);
-    g.setFont (font (24.0f));
+    g.setColour (theme::text);
+    g.setFont (font (fontLabel));
     g.drawText ("Version " + version, area.removeFromTop (textRow), juce::Justification::centred);
 
-    g.setColour (textDim);
+    g.setColour (warm);
     g.drawText (vendor, area.removeFromTop (textRow), juce::Justification::centred);
 }
 
