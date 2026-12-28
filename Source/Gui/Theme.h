@@ -35,7 +35,7 @@ inline const juce::Colour buttonOnDark  { 0xff806000 };   // RGB (128, 96, 0)
 
 
 // text
-inline const juce::Colour text        { 0xffffffff };   // RGB (255, 255, 255): preset field, parameter names and values, buttons (off), menus, About title and version, keypad title
+inline const juce::Colour text        { 0xffffe0c0 };   // RGB (255, 224, 192) = warm (trial): preset field, parameter names and values, buttons (off), menus, About title and version, keypad title
 inline const juce::Colour textDim     { 0xffc0c0c0 };   // RGB (192, 192, 192): secondary text (menu headers)
 inline const juce::Colour url         { 0xffc0e0ff };   // RGB (192, 224, 255): link to the website (About overlay)
 inline const juce::Colour textDark    { 0xff000000 };   // RGB (0, 0, 0): text on the buttons in the ON state

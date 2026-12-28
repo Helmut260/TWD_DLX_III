@@ -1,5 +1,6 @@
 // Headless test of the JUCE wrapper: layouts, mono/stereo processing, state save/restore.
 #include "PluginEditor.h"
+#include "NumberText.h"
 #include <cstdio>
 
 static int failures = 0;
@@ -209,6 +210,25 @@ static void testGui (TwdDlxAudioProcessor& proc)
     CHECK (near (paramValue (proc, IDs::fs), 56.0f), "typed 630 (Hz): expected 56 dBHz, got %f", paramValue (proc, IDs::fs));
     ed->findControl (IDs::qp)->commitText ("2");                       // Q 2 = 6 dB
     CHECK (near (paramValue (proc, IDs::qp), 6.0f), "typed Q 2: expected 6 dB, got %f", paramValue (proc, IDs::qp));
+
+    // "k" = x 1000 for every parameter; texts: k + unit directly, otherwise unit after a blank
+    {
+        CHECK (numtext::format (1250.0, 3, "Hz") == "1.25 kHz", "format 1250 Hz: %s", numtext::format (1250.0, 3, "Hz").toRawUTF8());
+        CHECK (numtext::format (630.0, 3, "Hz") == "630 Hz", "format 630 Hz");
+        CHECK (numtext::format (1000.0, 3, "Hz") == "1 kHz", "format 1000 Hz");
+        CHECK (numtext::format (2000.0, 2, "") == "2 k", "format 2000: %s", numtext::format (2000.0, 2, "").toRawUTF8());
+        CHECK (numtext::format (12.5, 2, "dB") == "12.5 dB", "format 12.5 dB");
+        CHECK (numtext::format (50.0, 2, "%") == "50 %", "format 50 %%");
+        double v = 0.0;
+        CHECK (numtext::parse ("2k", v) && v == 2000.0, "parse 2k");
+        CHECK (numtext::parse ("1,25 kHz", v) && std::abs (v - 1250.0) < 1e-9, "parse 1,25 kHz");
+        CHECK (numtext::parse ("-3 dB", v) && v == -3.0, "parse -3 dB");
+        ed->findControl (IDs::gin)->commitText ("0.007k");                 // 7 dB
+        CHECK (near (paramValue (proc, IDs::gin), 7.0f), "typed 0.007k dB: expected 7, got %f", paramValue (proc, IDs::gin));
+        ed->findControl (IDs::vol)->commitText ("0.03k");                  // 30 %
+        CHECK (near (paramValue (proc, IDs::vol), 30.0f), "typed 0.03k %%: expected 30, got %f", paramValue (proc, IDs::vol));
+        ed->findControl (IDs::vol)->commitText ("50");
+    }
 
     // window size is stored in the state and restored
     ed->setSize (1200, 599);

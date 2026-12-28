@@ -1,38 +1,13 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "NumberText.h"
 
 namespace
 {
     constexpr int kParamVersion = 1;
 
-    // "12.50000" -> "12.5", "630.000" -> "630"
-    juce::String trimmed (double value, int decimals)
-    {
-        auto s = juce::String (value, decimals);
-        if (s.containsChar ('.'))
-        {
-            s = s.trimCharactersAtEnd ("0");
-            if (s.endsWithChar ('.'))
-                s = s.dropLastCharacters (1);
-        }
-        return s;
-    }
-
     // The unit is part of the parameter text (so a host shows e.g. "12.5 dB" in its automation lane) and the label
     // stays empty, otherwise hosts that append the label themselves would show the unit twice.
-
-    // number (decimal comma allowed) in front of / without a unit text; false if there is no digit
-    bool parseLeadingNumber (const juce::String& text, double& number)
-    {
-        const auto t = text.trim().replaceCharacter (',', '.');
-        const auto digits = t.retainCharacters ("+-.0123456789");
-
-        if (! digits.containsAnyOf ("0123456789"))
-            return false;
-
-        number = digits.getDoubleValue();
-        return true;
-    }
 
     // frequency / Q knobs are stored in "dBHz" (20 * log10 (f)) and shown rounded to ISO 266
     juce::AudioParameterFloatAttributes isoAttributes (bool isFrequency)
@@ -40,22 +15,12 @@ namespace
         return juce::AudioParameterFloatAttributes()
             .withStringFromValueFunction ([isFrequency] (float v, int)
             {
-                const double f = hk::iso266 (v);
-                if (! isFrequency)  return trimmed (f, 3);                                  // Q: no unit
-                return f >= 1000.0 ? trimmed (f / 1000.0, 3) + " kHz" : trimmed (f, 3) + " Hz";
+                return numtext::format (hk::iso266 (v), 3, isFrequency ? "Hz" : "");        // Q: no unit
             })
-            .withValueFromStringFunction ([isFrequency] (const juce::String& text)
+            .withValueFromStringFunction ([] (const juce::String& text)
             {
                 double f = 0.0;
-
-                if (! parseLeadingNumber (text, f))
-                    return 0.0f;
-
-                // "k" = kilo; without it the number is in Hz
-                if (isFrequency && text.containsIgnoreCase ("k"))
-                    f *= 1000.0;
-
-                return f > 0.0 ? (float) (20.0 * std::log10 (f)) : 0.0f;
+                return numtext::parse (text, f) && f > 0.0 ? (float) (20.0 * std::log10 (f)) : 0.0f;
             });
     }
 
@@ -63,17 +28,15 @@ namespace
                                                           float lo, float hi, float step, float def,
                                                           const juce::String& unit)
     {
-        const juce::String suffix = unit.isEmpty() ? juce::String() : " " + unit;
-
         return std::make_unique<juce::AudioParameterFloat> (
             juce::ParameterID { id, kParamVersion }, name,
             juce::NormalisableRange<float> (lo, hi, step), def,
             juce::AudioParameterFloatAttributes()
-                .withStringFromValueFunction ([suffix] (float v, int) { return trimmed (v, 2) + suffix; })
+                .withStringFromValueFunction ([unit] (float v, int) { return numtext::format (v, 2, unit); })
                 .withValueFromStringFunction ([] (const juce::String& text)
                 {
                     double v = 0.0;
-                    return parseLeadingNumber (text, v) ? (float) v : 0.0f;
+                    return numtext::parse (text, v) ? (float) v : 0.0f;
                 }));
     }
 

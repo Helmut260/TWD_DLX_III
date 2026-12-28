@@ -1,5 +1,6 @@
 #include "Widgets.h"
 #include "../dsp/HkCommon.h"
+#include "../NumberText.h"
 #include "LookAndFeel.h"
 
 namespace gui
@@ -18,46 +19,9 @@ static juce::Component* findContentHost (juce::Component& from)
 // value <-> text
 namespace
 {
-    // "12.50000" -> "12.5", "630.000" -> "630"
-    juce::String trimmedNumber (double v, int decimals)
+    // dBHz value of a frequency in Hz
+    bool toDbHz (double f, float& value)
     {
-        auto s = juce::String (v, decimals);
-
-        if (s.containsChar ('.'))
-        {
-            s = s.trimCharactersAtEnd ("0");
-            if (s.endsWithChar ('.'))
-                s = s.dropLastCharacters (1);
-        }
-
-        return s == "-0" ? juce::String ("0") : s;
-    }
-
-    struct Parsed { double number = 0.0; bool kilo = false; bool hertz = false; };
-
-    /** "2,5", "-3 dB", "1.25 kHz", "630hz" ... (decimal comma allowed) */
-    bool parseNumber (const juce::String& text, Parsed& out)
-    {
-        const auto t = text.trim().replaceCharacter (',', '.');
-        const auto digits = t.retainCharacters ("+-.0123456789");
-
-        if (! digits.containsAnyOf ("0123456789"))
-            return false;
-
-        out.number = digits.getDoubleValue();
-        out.kilo   = t.containsIgnoreCase ("k");
-        out.hertz  = t.containsIgnoreCase ("hz");
-        return true;
-    }
-
-    bool toDbHz (const Parsed& p, bool frequencyInput, float& value)
-    {
-        double f = p.number;
-
-        // "k" = kilo; without it the number is in Hz
-        if (frequencyInput && p.kilo)
-            f *= 1000.0;
-
         if (! (f > 0.0))
             return false;
 
@@ -88,39 +52,36 @@ namespace
 
 ParamFormat numberFormat (const juce::String& unit)
 {
-    return { [unit] (float v) { return trimmedNumber (v, 2) + unit; },
+    const auto u = unit.trim();
+
+    return { [u] (float v) { return numtext::format (v, 2, u); },
              [] (const juce::String& t, float& v)
              {
-                 Parsed p;
-                 if (! parseNumber (t, p))
+                 double number = 0.0;
+                 if (! numtext::parse (t, number))
                      return false;
-                 v = (float) p.number;
+                 v = (float) number;
                  return true;
              } };
 }
 
 ParamFormat frequencyFormat()
 {
-    return { [] (float dbHz)
-             {
-                 const double f = hk::iso266 (dbHz);
-                 return f >= 1000.0 ? trimmedNumber (f / 1000.0, 3) + " kHz"
-                                    : trimmedNumber (f, 3) + " Hz";
-             },
+    return { [] (float dbHz) { return numtext::format (hk::iso266 (dbHz), 3, "Hz"); },
              [] (const juce::String& t, float& v)
              {
-                 Parsed p;
-                 return parseNumber (t, p) && toDbHz (p, true, v);
+                 double f = 0.0;
+                 return numtext::parse (t, f) && toDbHz (f, v);
              } };
 }
 
 ParamFormat qFormat()
 {
-    return { [] (float dB) { return trimmedNumber (hk::iso266 (dB), 3); },
+    return { [] (float dB) { return numtext::format (hk::iso266 (dB), 3, {}); },
              [] (const juce::String& t, float& v)
              {
-                 Parsed p;
-                 return parseNumber (t, p) && toDbHz (p, false, v);
+                 double q = 0.0;
+                 return numtext::parse (t, q) && toDbHz (q, v);
              } };
 }
 
@@ -142,7 +103,7 @@ ParamControl::ParamControl (juce::RangedAudioParameter& p, const juce::String& l
     }
 
     if (! format.toText)
-        format.toText = [] (float v) { return trimmedNumber (v, 2); };
+        format.toText = [] (float v) { return numtext::trimmed (v, 2); };
 
     attachment = std::make_unique<juce::ParameterAttachment> (param, [this] (float v)
     {

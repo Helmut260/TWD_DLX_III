@@ -36,7 +36,7 @@ C++ port of the JSFX *TWD DLX III* by Helmut Keller Audio.
 * **Knobs**: drag up/down (or left/right) to change, `Shift` = fine; **mouse wheel** = exactly one parameter step
   per notch; **double click** = default value; **click on the value text** = on-screen number pad (mouse, pen,
   touch; a keyboard works too). It shows a preview of the rounded value; `OK` applies it, `X`, `Esc` or a tap outside
-  the pad cancels. Decimal comma and `k` for kilo (`1.25k` = 1250 Hz; without `k` a frequency is in Hz) are understood, the value is rounded to the parameter resolution.
+  the pad cancels. Decimal comma and `k` (always typed value x 1000, for every parameter: `1.25k` = 1250) are understood. Values of 1000 and more are shown as value / 1000, blank, `k` and the unit directly attached (`1.25 kHz`, `2 k`); below 1000 the unit follows after a blank (`630 Hz`, `50 %`), the value is rounded to the parameter resolution.
   For *Circuit* a click on the text opens a menu.
 * The window size (50 % ... 200 %, fixed aspect ratio) is chosen in the menu (or by the host) and stored in the project.
 * All menus open inside the plugin window and use the same text size as the parameter values.
