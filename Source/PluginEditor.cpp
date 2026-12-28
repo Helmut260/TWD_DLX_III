@@ -474,7 +474,7 @@ void TwdDlxEditor::showMainMenu()
 {
     // sizes in the preferred-number series R10 (ISO 266 third-octave steps)
     static constexpr int sizes[] = { 50, 63, 80, 100, 125, 160, 200 };
-    constexpr int firstSizeId = 100, screenshotId = 200, aboutId = 201;
+    static constexpr int firstSizeId = 100, screenshotId = 200, aboutId = 201;     // (static: used in the lambda below)
 
     juce::PopupMenu menu;
     const int current = getGuiSize();

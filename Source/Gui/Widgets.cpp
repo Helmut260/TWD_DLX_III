@@ -257,7 +257,6 @@ void ParamControl::paintKnob (juce::Graphics& g) const
 
     const float norm  = param.convertTo0to1 (value);
     const float angle = startAngle + norm * (endAngle - startAngle);
-    const float trackRadius = radius - 2.0f;
 
     const int numChoices = choiceParam != nullptr ? choiceParam->choices.size() : 0;
 
