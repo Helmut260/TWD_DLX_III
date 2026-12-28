@@ -548,22 +548,10 @@ public:
 
         g.setFont (font (26.0f));
         const auto shown = text.isEmpty() ? juce::String ("0") : text;
-        const int w = juce::jmin (textArea.getWidth(), juce::GlyphArrangement::getStringWidthInt (font (26.0f), shown) + 12);
-        const auto box = textArea.withSizeKeepingCentre (w, textArea.getHeight() - 4);
-
-        if (fresh)      // the old value is marked inverted (textDark on text); the first key replaces it
-        {
-            g.setColour (theme::text);
-            g.fillRect (box);
-            g.setColour (theme::textDark);
-        }
-        else            // typed digits: text on the dark display
-        {
-            g.setColour (theme::text);
-        }   // (the member `text` is the typed string)
+        g.setColour (theme::text);   // (the member `text` is the typed string)
         g.drawText (shown, textArea, juce::Justification::centred, true);
 
-        if (! fresh && text.isNotEmpty())
+        if (text.isNotEmpty())
         {
             g.setColour (buttonOnLight);
             g.setFont (font (23.0f));
@@ -660,7 +648,7 @@ private:
     struct PlacedKey { std::unique_ptr<KeypadKey> key; int row, col; };
     std::vector<PlacedKey> keys;
     static constexpr int numRows = 4, numCols = 4;
-    bool fresh = true;
+    bool fresh = true;                                          // the first key replaces the value that was there when the pad opened
     static constexpr int titleBarHeight = 38;                   // like the About overlay
     IconButton closeButton { IconButton::Icon::close };
 
@@ -934,18 +922,8 @@ void PresetSelector::paintButton (juce::Graphics& g, bool, bool)
 {
     using namespace theme;
 
-    const auto r = getLocalBounds().toFloat().reduced (0.5f);
-    constexpr float corner = 8.0f;
-
-    // light lower edge, flat field in textDark (no hover change)
-    g.setColour (juce::Colours::white.withAlpha (0.12f));
-    g.fillRoundedRectangle (r.translated (0.0f, 1.0f), corner);
-
-    g.setColour (textDark);
-    g.fillRoundedRectangle (r, corner);
-
-    g.setColour (juce::Colours::black.withAlpha (0.9f));
-    g.drawRoundedRectangle (r, corner, 1.0f);
+    // sunken field like the groups: textDark face, dark edge top left, light edge bottom right (no hover change)
+    GatewayLookAndFeel::drawGatewayButton (g, getLocalBounds(), false, false, false, false, false, false, true);
 
     auto textArea = getLocalBounds().reduced (12, 0);
     const auto arrowArea = textArea.removeFromRight (18).toFloat();

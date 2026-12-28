@@ -53,7 +53,8 @@ public:
         outside, 2 px edge, raised (light from the top left: light edge on the top and left, dark edge on the bottom and
         right - the opposite of the recessed group frames). */
     static void drawGatewayButton (juce::Graphics& g, juce::Rectangle<int> bounds, bool on, bool isButtonDown,
-                                   bool cl = false, bool cr = false, bool ct = false, bool cb = false)
+                                   bool cl = false, bool cr = false, bool ct = false, bool cb = false,
+                                   bool field = false)
     {
         using namespace theme;
 
@@ -69,6 +70,9 @@ public:
         auto darkEdge  = on ? buttonOnDark  : knobDark;
 
         if (isButtonDown)  { face = face.darker (0.15f); std::swap (lightEdge, darkEdge); }
+
+        // field (preset selector): sunken, i.e. textDark face and the edge colours the other way round
+        if (field)  { face = textDark; std::swap (lightEdge, darkEdge); }
 
         juce::Path p;
         p.addRoundedRectangle (r.getX(), r.getY(), r.getWidth(), r.getHeight(), corner, corner,
