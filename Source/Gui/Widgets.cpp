@@ -538,7 +538,7 @@ public:
         g.setFont (font (fontLabel));
         g.drawText (caption, titleRect, juce::Justification::centred, true);
 
-        g.setColour (inset);
+        g.setColour (textDark);
         g.fillRoundedRectangle (displayRect.toFloat(), 8.0f);
         g.setColour (knobLight);
         g.drawRoundedRectangle (displayRect.toFloat().reduced (0.5f), 8.0f, 1.0f);
@@ -547,14 +547,21 @@ public:
         auto previewArea = textArea.removeFromBottom (textArea.getHeight() * 38 / 100);
 
         g.setFont (font (26.0f));
-        if (fresh)
+        const auto shown = text.isEmpty() ? juce::String ("0") : text;
+        const int w = juce::jmin (textArea.getWidth(), juce::GlyphArrangement::getStringWidthInt (font (26.0f), shown) + 12);
+        const auto box = textArea.withSizeKeepingCentre (w, textArea.getHeight() - 4);
+
+        if (fresh)      // the old value is marked inverted (textDark on text); the first key replaces it
         {
-            const int w = juce::jmin (textArea.getWidth(), juce::GlyphArrangement::getStringWidthInt (font (26.0f), text) + 12);
-            g.setColour (buttonOn.withAlpha (0.40f));
-            g.fillRect (textArea.withSizeKeepingCentre (w, textArea.getHeight() - 4));
+            g.setColour (theme::text);
+            g.fillRect (box);
+            g.setColour (theme::textDark);
         }
-        g.setColour (theme::text);   // (the member `text` is the typed string)
-        g.drawText (text.isEmpty() ? juce::String ("0") : text, textArea, juce::Justification::centred, true);
+        else            // typed digits: text on the dark display
+        {
+            g.setColour (theme::text);
+        }   // (the member `text` is the typed string)
+        g.drawText (shown, textArea, juce::Justification::centred, true);
 
         if (! fresh && text.isNotEmpty())
         {
@@ -923,19 +930,18 @@ void ParamPage::resized()
 }
 
 //==============================================================================
-void PresetSelector::paintButton (juce::Graphics& g, bool isMouseOver, bool isButtonDown)
+void PresetSelector::paintButton (juce::Graphics& g, bool, bool)
 {
     using namespace theme;
 
     const auto r = getLocalBounds().toFloat().reduced (0.5f);
     constexpr float corner = 8.0f;
 
-    // light lower edge, black inset field
+    // light lower edge, flat field in textDark (no hover change)
     g.setColour (juce::Colours::white.withAlpha (0.12f));
     g.fillRoundedRectangle (r.translated (0.0f, 1.0f), corner);
 
-    g.setGradientFill (vertical (juce::Colour (0xff020203), isMouseOver || isButtonDown ? juce::Colour (0xff1a1d21)
-                                                                                         : juce::Colour (0xff111316), r));
+    g.setColour (textDark);
     g.fillRoundedRectangle (r, corner);
 
     g.setColour (juce::Colours::black.withAlpha (0.9f));
@@ -951,7 +957,7 @@ void PresetSelector::paintButton (juce::Graphics& g, bool isMouseOver, bool isBu
     juce::Path arrow;
     const auto c = arrowArea.getCentre();
     arrow.addTriangle (c.x - 5.0f, c.y - 2.5f, c.x + 5.0f, c.y - 2.5f, c.x, c.y + 3.5f);
-    g.setColour (buttonOnLight);
+    g.setColour (theme::text);
     g.fillPath (arrow);
 }
 

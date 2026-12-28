@@ -10,11 +10,10 @@
 namespace gui::theme
 {
 // surfaces
-inline const juce::Colour windowTop   { 0xff303840 };   // RGB (48, 56, 64): window background (top) and toolbar
-inline const juce::Colour windowLow   { 0xff202830 };   // RGB (32, 40, 48): window background (bottom)
+inline const juce::Colour windowTop   { 0xff2c3844 };   // RGB (44, 56, 68): window background (top) and toolbar
+inline const juce::Colour windowLow   { 0xff1c2834 };   // RGB (28, 40, 52): window background (bottom)
 inline const juce::Colour outline     { 0xff343940 };   // light bevel edge
 inline const juce::Colour warm        { 0xffffe0c0 };   // RGB (255, 224, 192): logo, plugin name, group captions
-inline const juce::Colour inset       { 0xff060607 };   // black inset fields
 
 // knobs, buttons and group frames
 // knob: the flat surface of the knobs and of the buttons in the off state
@@ -22,9 +21,9 @@ inline const juce::Colour inset       { 0xff060607 };   // black inset fields
 //   Light comes from the top left. Raised parts (knobs, buttons) are lit on the top and left and shaded on the
 //   bottom and right; the group frames are pockets, so it is the other way round: shaded on the top and left,
 //   lit on the bottom and right.
-inline const juce::Colour knob        { 0xff283038 };   // RGB (40, 48, 56)
-inline const juce::Colour knobLight   { 0xff485058 };   // RGB (72, 80, 88): bevel, lit side
-inline const juce::Colour knobDark    { 0xff081018 };   // RGB (8, 16, 24): bevel, shadow side
+inline const juce::Colour knob        { 0xff24303c };   // RGB (36, 48, 60)
+inline const juce::Colour knobLight   { 0xff44505c };   // RGB (68, 80, 92): bevel, lit side
+inline const juce::Colour knobDark    { 0xff04101c };   // RGB (4, 16, 28): bevel, shadow side
 // the accent colour: buttons in the ON state, knob pointers, selections, highlights, the arrow of the preset field
 // buttonOn:      flat face of the buttons in the ON state
 // buttonOnLight: 3D edge of the ON buttons on the lit side (top and left); also the colour of the knob pointers
@@ -35,10 +34,10 @@ inline const juce::Colour buttonOnDark  { 0xff806000 };   // RGB (128, 96, 0)
 
 
 // text
-inline const juce::Colour text        { 0xffffe0c0 };   // RGB (255, 224, 192) = warm (trial): preset field, parameter names and values, buttons (off), menus, About title and version, keypad title
+inline const juce::Colour text        { 0xfffff8f0 };   // RGB (255, 248, 240): preset field, parameter names and values, buttons (off), menus, About title and version, keypad title
 inline const juce::Colour textDim     { 0xffc0c0c0 };   // RGB (192, 192, 192): secondary text (menu headers)
 inline const juce::Colour url         { 0xffc0e0ff };   // RGB (192, 224, 255): link to the website (About overlay)
-inline const juce::Colour textDark    { 0xff000000 };   // RGB (0, 0, 0): text on the buttons in the ON state
+inline const juce::Colour textDark    { 0xff000810 };   // RGB (0, 8, 16): text on the buttons in the ON state, background of the keypad display, typed digits (on text)
 
 // font sizes (logical pixels)
 inline constexpr float fontLabel   = 24.0f;     // parameter names and values

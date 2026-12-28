@@ -28,7 +28,7 @@ public:
         setColour (juce::PopupMenu::highlightedBackgroundColourId, buttonOnDark);
         setColour (juce::PopupMenu::highlightedTextColourId,       text);
 
-        setColour (juce::TextEditor::backgroundColourId,      inset);
+        setColour (juce::TextEditor::backgroundColourId,      textDark);
         setColour (juce::TextEditor::textColourId,            text);
         setColour (juce::TextEditor::outlineColourId,         outline);
         setColour (juce::TextEditor::focusedOutlineColourId,  buttonOn);
