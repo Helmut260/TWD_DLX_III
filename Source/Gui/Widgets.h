@@ -1,6 +1,6 @@
 // Widgets.h
 // GUI building blocks: ParamControl (knob / switch with value text), GroupBox, ParamPage,
-// PresetSelector, AboutWindow.
+// PresetSelector, IconButton, AboutOverlay.
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -65,6 +65,8 @@ public:
     /** the open on-screen keypad (nullptr if none) - used by the tests */
     juce::Component* getKeypad() const noexcept;
 
+    void showChoiceMenu();                          // the menu of a choice parameter (also used by the preview tool)
+
     /** moves by exactly `numSteps` parameter steps */
     void stepBy (int numSteps);
     void resetToDefault();
@@ -87,7 +89,6 @@ private:
     bool hasValueAction() const noexcept   { return choiceParam != nullptr || format.fromText != nullptr; }
     void showKeypad();
     void closeKeypad (bool commit, const juce::String& text);
-    void showChoiceMenu();
 
     juce::RangedAudioParameter& param;
     juce::AudioParameterChoice* choiceParam;
@@ -194,21 +195,50 @@ private:
 };
 
 //==============================================================================
-/** The content of the About window (also used by the preview tool, which cannot open native windows). */
-std::unique_ptr<juce::Component> createAboutContent (const juce::String& pluginName, const juce::String& version,
-                                                     const juce::String& vendor, const juce::String& websiteUrl);
+/** Options for popup menus: the menu becomes a child of the scaled content component. It therefore stays inside
+    the plugin window (it opens in the direction that fits), is scaled with the window, has the same text size as
+    the rest of the GUI and is part of a screenshot. */
+juce::PopupMenu::Options menuOptions (juce::Component& from);
 
-/** Small window with plugin name, version and manufacturer. It stays above the plugin window. */
-class AboutWindow : public juce::DocumentWindow
+/** Square button with a symbol instead of text (menu symbol or close symbol). */
+class IconButton : public juce::Button
 {
 public:
-    AboutWindow (const juce::String& pluginName, const juce::String& version, const juce::String& vendor,
-                 const juce::String& websiteUrl);
-    void closeButtonPressed() override   { setVisible (false); }
+    enum class Icon { menu, close };
 
-    /** F12 in this window: the editor takes the screenshot (the key does not reach the editor from here) */
-    std::function<void()> onScreenshotKey;
-    bool keyPressed (const juce::KeyPress& key) override;
-    void grabContentFocus();
+    explicit IconButton (Icon i) : juce::Button ({}), icon (i)   { setWantsKeyboardFocus (false); }
+    void paintButton (juce::Graphics&, bool isMouseOver, bool isButtonDown) override;
+
+private:
+    Icon icon;
+};
+
+/** The About "window": drawn inside the plugin window like the keypad. The plugin is dimmed, the panel is always
+    in the centre and has a title bar with a close button and a frame like the plugin window. A click outside the
+    panel, Escape or the close button close it. */
+class AboutOverlay : public juce::Component
+{
+public:
+    // panel layout (logical pixels)
+    static constexpr int panelWidth = 360, titleHeight = 42, bodyPadTop = 22, bodyPadBottom = 26;
+    static constexpr int nameRow = 44, textRow = 36, linkRow = 32;
+    static constexpr int panelHeight = titleHeight + bodyPadTop + bodyPadBottom + nameRow + 2 * textRow + linkRow;
+
+    AboutOverlay (const juce::String& pluginName, const juce::String& version, const juce::String& vendor,
+                  const juce::String& websiteUrl, std::function<void()> onClose);
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void mouseDown (const juce::MouseEvent&) override;
+    bool keyPressed (const juce::KeyPress&) override;
+
+    juce::Rectangle<int> getPanel() const   { return panel; }
+
+private:
+    juce::String name, version, vendor;
+    std::function<void()> close;
+    IconButton closeButton { IconButton::Icon::close };
+    juce::HyperlinkButton link;
+    juce::Rectangle<int> panel;
 };
 } // namespace gui

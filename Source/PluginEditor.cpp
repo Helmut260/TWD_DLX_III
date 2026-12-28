@@ -71,16 +71,13 @@ TwdDlxEditor::TwdDlxEditor (TwdDlxAudioProcessor& p)
     proc.apvts.state.addListener (this);
 
     setWantsKeyboardFocus (true);        // F12 = screenshot
-    setResizable (true, false);          // own resize corner below: a double click on it restores 100 %
+    setResizable (true, false);          // the host may resize the window; there is no resize corner (size: menu button)
     setResizeLimits (kMinWidth, kMinWidth * gui::theme::baseHeight / gui::theme::baseWidth,
                      kMaxWidth, kMaxWidth * gui::theme::baseHeight / gui::theme::baseWidth);
     getConstrainer()->setFixedAspectRatio ((double) gui::theme::baseWidth / (double) gui::theme::baseHeight);
 
     for (auto* parameter : proc.getParameters())
         parameter->addListener (&parameterWatcher);
-
-    resizeCorner = std::make_unique<ResizeCorner> (*this);
-    addAndMakeVisible (*resizeCorner);
 
     const int storedWidth = juce::jlimit (kMinWidth, kMaxWidth, (int) proc.apvts.state.getProperty ("uiWidth", gui::theme::baseWidth));
     setSize (storedWidth, juce::roundToInt ((double) storedWidth * gui::theme::baseHeight / gui::theme::baseWidth));
@@ -97,7 +94,7 @@ TwdDlxEditor::~TwdDlxEditor()
     cancelPendingUpdate();
     explorerRaiser.stopTimer();
     modeAttachment.reset();
-    aboutWindow.reset();
+    about.reset();
     setLookAndFeel (nullptr);
 }
 
@@ -113,9 +110,6 @@ void TwdDlxEditor::resized()
     const float scale = (float) getWidth() / (float) baseWidth;
     content.setTransform (juce::AffineTransform::scale (scale));
     content.setBounds (0, 0, baseWidth, baseHeight);
-
-    if (resizeCorner != nullptr)
-        resizeCorner->setBounds (getWidth() - 20, getHeight() - 20, 20, 20);
 
     if (! constructing)
         proc.apvts.state.setProperty ("uiWidth", getWidth(), nullptr);
@@ -168,16 +162,16 @@ void TwdDlxEditor::buildToolbar()
     mainButton.onClick    = [this] { showPage (0); };
     optionsButton.onClick = [this] { showPage (1); };
 
-    content.addAndMakeVisible (aboutButton);
-    aboutButton.onClick = [this] { showAbout(); };
+    content.addAndMakeVisible (menuButton);
+    menuButton.onClick = [this] { showMainMenu(); };
 
-    // left to right: name | preset selector | Main Options | About
+    // left to right: name | preset selector | Main Options | menu button
     constexpr int y = 10, h = 32, buttonW = 82, aboutW = 32;
     constexpr int nameLeft = 22,        // window border -> plugin name
                   nameToPreset = 32,    // plugin name -> preset selector
                   presetToMain = 32,    // preset selector -> Main
-                  radioToAbout = 8,     // Options -> About
-                  aboutRight = 14;      // About -> window border
+                  radioToAbout = 8,     // Options -> menu button
+                  aboutRight = 14;      // menu button -> window border
 
     nameLabel.setBorderSize ({ 0, 0, 0, 0 });                // the text starts exactly at the given x
     const int nameW = juce::GlyphArrangement::getStringWidthInt (font (fontTitle, true), plugininfo::name);
@@ -190,7 +184,7 @@ void TwdDlxEditor::buildToolbar()
     presetSelector.setBounds (presetX, y, juce::jmax (80, mainX - presetToMain - presetX), h);   // takes the free space
     mainButton.setBounds (mainX, y, buttonW, h);
     optionsButton.setBounds (mainX + buttonW, y, buttonW, h);
-    aboutButton.setBounds (aboutX, y, aboutW, h);
+    menuButton.setBounds (aboutX, y, aboutW, h);
 
     updatePresetText();
 }
@@ -328,12 +322,10 @@ void TwdDlxEditor::showPresetMenu()
     menu.addItem (2, "Save preset as...");
     menu.addSeparator();
     menu.addItem (3, "Open preset folder");
-    menu.addSeparator();
-    menu.addItem (4, "Screenshot (F12)");
 
     juce::Component::SafePointer<TwdDlxEditor> safe (this);
 
-    menu.showMenuAsync (juce::PopupMenu::Options()
+    menu.showMenuAsync (gui::menuOptions (presetSelector)
                             .withTargetComponent (presetSelector)
                             .withMinimumWidth (presetSelector.getWidth()),
                         [safe] (int result)
@@ -353,10 +345,6 @@ void TwdDlxEditor::handlePresetMenu (int result)
 
         if (juce::isPositiveAndBelow (index, presetFiles.size()))
             loadPresetFile (presetFiles[index]);
-    }
-    else if (result == 4)
-    {
-        takeScreenshot();
     }
     else if (result == 5)
     {
@@ -442,54 +430,95 @@ void TwdDlxEditor::loadPresetFile (const juce::File& file)
 //==============================================================================
 void TwdDlxEditor::showAbout()
 {
-    if (aboutWindow != nullptr && aboutWindow->isVisible())      // a second click on the button closes it
+    if (about != nullptr)                                        // opening it again closes it
     {
-        aboutWindow->setVisible (false);
+        closeAbout();
         return;
     }
 
-    if (aboutWindow == nullptr)
-        aboutWindow = std::make_unique<gui::AboutWindow> (plugininfo::name, plugininfo::version, plugininfo::vendor,
-                                                       plugininfo::website);
+    juce::Component::SafePointer<TwdDlxEditor> safe (this);
 
-    aboutWindow->onScreenshotKey = [safe = juce::Component::SafePointer<TwdDlxEditor> (this)]
-    {
-        if (safe != nullptr)
-            safe->takeScreenshot();
-    };
-    aboutWindow->centreAroundComponent (this, aboutWindow->getWidth(), aboutWindow->getHeight());
-    aboutWindow->setAlwaysOnTop (true);
-    aboutWindow->setVisible (true);
-    aboutWindow->toFront (true);
-    aboutWindow->grabContentFocus();
+    about = std::make_unique<gui::AboutOverlay> (plugininfo::name, plugininfo::version, plugininfo::vendor,
+                                                 plugininfo::website,
+                                                 [safe]
+                                                 {
+                                                     // not at once: the overlay is still in its own mouse / key handler
+                                                     juce::MessageManager::callAsync ([safe] { if (safe != nullptr) safe->closeAbout(); });
+                                                 });
+    content.addAndMakeVisible (*about);
+    about->setBounds (content.getLocalBounds());
+    about->toFront (true);
+    about->grabKeyboardFocus();
+}
+
+void TwdDlxEditor::closeAbout()
+{
+    about.reset();
+    grabKeyboardFocus();
+}
+
+//==============================================================================
+// size and main menu
+void TwdDlxEditor::setGuiSize (int percent)
+{
+    const int w = juce::roundToInt ((double) gui::theme::baseWidth * percent / 100.0);
+    setSize (w, juce::roundToInt ((double) w * gui::theme::baseHeight / gui::theme::baseWidth));
+}
+
+int TwdDlxEditor::getGuiSize() const
+{
+    return juce::roundToInt (100.0 * getWidth() / gui::theme::baseWidth);
+}
+
+void TwdDlxEditor::showMainMenu()
+{
+    // sizes in the preferred-number series R10 (ISO 266 third-octave steps)
+    static constexpr int sizes[] = { 50, 63, 80, 100, 125, 160, 200 };
+    constexpr int firstSizeId = 100, screenshotId = 200, aboutId = 201;
+
+    juce::PopupMenu menu;
+    const int current = getGuiSize();
+
+    for (int i = 0; i < (int) std::size (sizes); ++i)
+        menu.addItem (firstSizeId + i, "GUI size " + juce::String (sizes[i]) + " %", true, std::abs (current - sizes[i]) <= 1);
+
+    menu.addSeparator();
+    menu.addItem (screenshotId, "Screenshot (F12)");
+    menu.addItem (aboutId, "About");
+
+    juce::Component::SafePointer<TwdDlxEditor> safe (this);
+
+    menu.showMenuAsync (gui::menuOptions (menuButton).withTargetComponent (menuButton),
+                        [safe] (int result)
+                        {
+                            if (safe == nullptr || result == 0)
+                                return;
+
+                            if (result == screenshotId)
+                                safe->takeScreenshot();
+                            else if (result == aboutId)
+                                safe->showAbout();
+                            else
+                                safe->setGuiSize (sizes[result - firstSizeId]);
+                        });
 }
 
 //==============================================================================
 // screenshot
 juce::Image TwdDlxEditor::captureWindow()
 {
-    // device pixels per logical pixel of this window (e.g. 1.75 at 175 % Windows scaling)
+    // device pixels per logical pixel of this window (e.g. 1.75 at 175 % Windows scaling). JUCE does not
+    // always know it (e.g. a host that is not DPI aware), so Windows is asked as well; the larger value counts.
     float scale = 1.0f;
     if (auto* peer = getPeer())
-        scale = (float) peer->getPlatformScaleFactor();
+        scale = juce::jmax ((float) peer->getPlatformScaleFactor(),
+                            (float) winutil::getWindowScale (peer->getNativeHandle()));
     else if (auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect (getScreenBounds()))
         scale = (float) display->scale;
     scale = juce::jmax (1.0f, scale);
 
-    auto image = createComponentSnapshot (getLocalBounds(), true, scale);   // the keypad is a child: it is included
-
-    // the About window is a window of its own: its content is drawn at its place over the plugin window
-    if (aboutWindow != nullptr && aboutWindow->isVisible())
-        if (auto* about = aboutWindow->getContentComponent())
-        {
-            const auto snapshot = about->createComponentSnapshot (about->getLocalBounds(), true, scale);
-            const auto offset = about->getScreenPosition() - getScreenPosition();
-
-            juce::Graphics g (image);
-            g.drawImageAt (snapshot, juce::roundToInt ((float) offset.x * scale), juce::roundToInt ((float) offset.y * scale));
-        }
-
-    return image;
+    // menus, keypad and About overlay are children of the window: they are part of the picture
+    return createComponentSnapshot (getLocalBounds(), true, scale);
 }
 
 juce::File TwdDlxEditor::nextScreenshotFile (const juce::File& folder)
@@ -510,8 +539,9 @@ juce::File TwdDlxEditor::nextScreenshotFile (const juce::File& folder)
 
 void TwdDlxEditor::takeScreenshot()
 {
-    // the picture is taken first, so that the question below is not in it
+    // the picture is taken first (an open menu is in it), so that the question below is not
     const auto image = captureWindow();
+    juce::PopupMenu::dismissAllActiveMenus();
 
     juce::PopupMenu menu;
     menu.addItem (1, "Copy to clipboard and save file");
@@ -523,7 +553,7 @@ void TwdDlxEditor::takeScreenshot()
     juce::Component::SafePointer<TwdDlxEditor> safe (this);
     const auto centre = getScreenBounds().getCentre();
 
-    menu.showMenuAsync (juce::PopupMenu::Options()
+    menu.showMenuAsync (gui::menuOptions (content)
                             .withTargetScreenArea (juce::Rectangle<int> (centre.x, centre.y, 1, 1))
                             .withMinimumWidth (260),
                         [safe, image] (int choice)

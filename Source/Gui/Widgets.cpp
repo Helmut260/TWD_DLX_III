@@ -4,6 +4,16 @@
 
 namespace gui
 {
+// the scaled content component: the top-most component below the editor
+static juce::Component* findContentHost (juce::Component& from)
+{
+    juce::Component* host = &from;
+    while (host->getParentComponent() != nullptr
+           && dynamic_cast<juce::AudioProcessorEditor*> (host->getParentComponent()) == nullptr)
+        host = host->getParentComponent();
+    return host;
+}
+
 //==============================================================================
 // value <-> text
 namespace
@@ -679,6 +689,11 @@ private:
 };
 
 //------------------------------------------------------------------------------
+juce::PopupMenu::Options menuOptions (juce::Component& from)
+{
+    return juce::PopupMenu::Options().withParentComponent (findContentHost (from));
+}
+
 juce::Component* ParamControl::getKeypad() const noexcept   { return keypad.get(); }
 
 void ParamControl::showKeypad()
@@ -687,10 +702,7 @@ void ParamControl::showKeypad()
         return;
 
     // the overlay goes into the scaled content component (the top-most component below the editor)
-    juce::Component* host = this;
-    while (host->getParentComponent() != nullptr
-           && dynamic_cast<juce::AudioProcessorEditor*> (host->getParentComponent()) == nullptr)
-        host = host->getParentComponent();
+    juce::Component* host = findContentHost (*this);
 
     const auto anchor = host->getLocalArea (this, valueRect);
     const auto current = format.toText (value);
@@ -752,7 +764,7 @@ void ParamControl::showChoiceMenu()
 
     juce::Component::SafePointer<ParamControl> safe (this);
 
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this),
+    menu.showMenuAsync (menuOptions (*this).withTargetComponent (this),
                         [safe] (int result)
                         {
                             if (safe != nullptr && result > 0)
@@ -973,93 +985,125 @@ void PresetSelector::paintButton (juce::Graphics& g, bool isMouseOver, bool isBu
 }
 
 //==============================================================================
-namespace
+// IconButton
+void IconButton::paintButton (juce::Graphics& g, bool, bool isButtonDown)
 {
-    class AboutContent : public juce::Component
+    GatewayLookAndFeel::drawGatewayButton (g, getLocalBounds(), false, isButtonDown);
+
+    const auto c = getLocalBounds().toFloat().getCentre();
+    g.setColour (theme::text);
+
+    if (icon == Icon::menu)                                  // three bars
     {
-    public:
-        // layout (logical pixels): margin, then name / version / vendor / link rows
-        static constexpr int width = 360, margin = 16, nameRow = 48, textRow = 36, linkRow = 32;
-        static constexpr int height = 2 * margin + nameRow + 2 * textRow + linkRow;
-
-        AboutContent (const juce::String& n, const juce::String& v, const juce::String& m, const juce::String& url)
-            : name (n), version (v), vendor (m), link (url, juce::URL (url))
-        {
-            link.setFont (theme::font (20.0f), false, juce::Justification::centred);
-            link.setColour (juce::HyperlinkButton::textColourId, theme::buttonOnLight);
-            link.setTooltip ({});
-            addAndMakeVisible (link);
-            setWantsKeyboardFocus (true);
-            setSize (width, height);
-        }
-
-        void resized() override
-        {
-            auto area = getLocalBounds().reduced (margin);
-            area.removeFromTop (nameRow + 2 * textRow);
-            link.setBounds (area.removeFromTop (linkRow));
-        }
-
-        void paint (juce::Graphics& g) override
-        {
-            g.setGradientFill (vertical (theme::windowTop, theme::windowLow, getLocalBounds().toFloat()));
-            g.fillAll();
-
-            auto area = getLocalBounds().reduced (margin);
-
-            g.setColour (theme::text);
-            g.setFont (theme::font (36.0f, true));
-            g.drawText (name, area.removeFromTop (nameRow), juce::Justification::centred);
-
-            g.setColour (theme::warm);
-            g.setFont (theme::font (24.0f));
-            g.drawText ("Version " + version, area.removeFromTop (textRow), juce::Justification::centred);
-
-            g.setColour (theme::textDim);
-            g.setFont (theme::font (24.0f));
-            g.drawText (vendor, area.removeFromTop (textRow), juce::Justification::centred);
-        }
-
-    private:
-        juce::String name, version, vendor;
-        juce::HyperlinkButton link;
-    };
-}
-
-std::unique_ptr<juce::Component> createAboutContent (const juce::String& pluginName, const juce::String& version,
-                                                     const juce::String& vendor, const juce::String& websiteUrl)
-{
-    return std::make_unique<AboutContent> (pluginName, version, vendor, websiteUrl);
-}
-
-AboutWindow::AboutWindow (const juce::String& pluginName, const juce::String& version, const juce::String& vendor,
-                          const juce::String& websiteUrl)
-    : juce::DocumentWindow ("About " + pluginName, theme::windowLow, juce::DocumentWindow::closeButton)
-{
-    setUsingNativeTitleBar (true);
-    setContentOwned (createAboutContent (pluginName, version, vendor, websiteUrl).release(), true);
-    setResizable (false, false);
-
-    // A plugin window belongs to the host. The host's window may be "always on top", and then a normal
-    // window would open behind it - so this one is always on top as well.
-    setAlwaysOnTop (true);
-}
-
-bool AboutWindow::keyPressed (const juce::KeyPress& key)
-{
-    if (key.getKeyCode() == screenshotKeyCode && ! key.getModifiers().isAnyModifierKeyDown() && onScreenshotKey)
-    {
-        onScreenshotKey();
-        return true;
+        for (int i = -1; i <= 1; ++i)
+            g.fillRoundedRectangle (c.x - 7.0f, c.y + (float) i * 5.0f - 1.0f, 14.0f, 2.0f, 1.0f);
     }
-
-    return juce::DocumentWindow::keyPressed (key);
+    else                                                     // X
+    {
+        const float r = 6.0f;
+        const juce::PathStrokeType stroke (2.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
+        juce::Path x;
+        x.startNewSubPath (c.x - r, c.y - r);   x.lineTo (c.x + r, c.y + r);
+        x.startNewSubPath (c.x - r, c.y + r);   x.lineTo (c.x + r, c.y - r);
+        g.strokePath (x, stroke);
+    }
 }
 
-void AboutWindow::grabContentFocus()
+//==============================================================================
+// AboutOverlay
+AboutOverlay::AboutOverlay (const juce::String& n, const juce::String& v, const juce::String& m,
+                            const juce::String& url, std::function<void()> onClose)
+    : name (n), version (v), vendor (m), close (std::move (onClose)), link (url, juce::URL (url))
 {
-    if (auto* content = getContentComponent())
-        content->grabKeyboardFocus();
+    link.setFont (theme::font (20.0f), false, juce::Justification::centred);
+    link.setColour (juce::HyperlinkButton::textColourId, theme::buttonOnLight);
+    link.setTooltip ({});
+    addAndMakeVisible (link);
+
+    closeButton.onClick = [this] { if (close) close(); };
+    addAndMakeVisible (closeButton);
+
+    setWantsKeyboardFocus (true);
+}
+
+void AboutOverlay::resized()
+{
+    panel = juce::Rectangle<int> (panelWidth, panelHeight).withCentre (getLocalBounds().getCentre());
+
+    // the button is centred in the title bar; 14 to the right border like in the toolbar of the plugin window
+    closeButton.setBounds (panel.getRight() - 14 - 32, panel.getY() + (titleHeight - 32) / 2, 32, 32);
+    link.setBounds (panel.getX(), panel.getY() + titleHeight + bodyPadTop + nameRow + 2 * textRow, panelWidth, linkRow);
+}
+
+void AboutOverlay::mouseDown (const juce::MouseEvent& e)
+{
+    if (! panel.contains (e.getPosition()) && close)
+        close();                                             // a click outside the panel closes it
+}
+
+bool AboutOverlay::keyPressed (const juce::KeyPress& key)
+{
+    if (key.getKeyCode() == screenshotKeyCode)
+        return false;                                        // the editor takes the screenshot
+
+    if (key == juce::KeyPress::escapeKey && close)
+        close();
+
+    return true;                                             // modal: swallow everything else
+}
+
+void AboutOverlay::paint (juce::Graphics& g)
+{
+    using namespace theme;
+
+    g.fillAll (juce::Colours::black.withAlpha (0.45f));      // dims the plugin
+
+    const auto p = panel;
+    const auto pf = p.toFloat();
+
+    g.setColour (juce::Colours::black.withAlpha (0.5f));
+    g.fillRect (pf.translated (0.0f, 4.0f).expanded (2.0f));
+
+    // the same surface as the plugin window: gradient, toolbar, bevelled frame
+    g.setGradientFill (juce::ColourGradient (windowTop, 0.0f, pf.getY(), windowLow, 0.0f, pf.getBottom(), false));
+    g.fillRect (pf);
+
+    const auto bar = p.withHeight (titleHeight);
+    g.setColour (windowTop);
+    g.fillRect (bar);
+    g.setColour (juce::Colours::black.withAlpha (0.85f));
+    g.fillRect (bar.getX(), bar.getBottom() - 1, bar.getWidth(), 1);
+    g.setColour (juce::Colours::white.withAlpha (0.07f));
+    g.fillRect (bar.getX(), bar.getBottom(), bar.getWidth(), 1);
+    g.fillRect (bar.getX(), bar.getY(), bar.getWidth(), 1);
+
+    g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.45f), 0.0f, (float) bar.getBottom() + 1.0f,
+                                             juce::Colours::transparentBlack, 0.0f, (float) bar.getBottom() + 9.0f, false));
+    g.fillRect (bar.getX(), bar.getBottom() + 1, bar.getWidth(), 8);
+
+    g.setColour (juce::Colours::white.withAlpha (0.10f));
+    g.drawRect (p.withTrimmedBottom (1), 1);
+    g.setColour (juce::Colours::black.withAlpha (0.7f));
+    g.drawRect (p.reduced (1).withTrimmedTop (1), 1);
+
+    // title bar
+    g.setColour (warm);
+    g.setFont (font (fontTitle, true));
+    g.drawText ("About", bar.withTrimmedLeft (22).withTrimmedRight (60), juce::Justification::centredLeft, false);
+
+    // text
+    auto area = p.withTrimmedTop (titleHeight).withTrimmedTop (bodyPadTop).withTrimmedBottom (bodyPadBottom);
+
+    g.setColour (theme::text);
+    g.setFont (font (fontTitle, true));
+    g.drawText (name, area.removeFromTop (nameRow), juce::Justification::centred);
+
+    g.setColour (warm);
+    g.setFont (font (24.0f));
+    g.drawText ("Version " + version, area.removeFromTop (textRow), juce::Justification::centred);
+
+    g.setColour (textDim);
+    g.drawText (vendor, area.removeFromTop (textRow), juce::Justification::centred);
 }
 
 } // namespace gui

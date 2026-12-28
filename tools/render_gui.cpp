@@ -87,20 +87,32 @@ int main (int argc, char** argv)
         }
     }
 
-    // the About window (content only)
+    // the About overlay (the keypad is closed first) and the main menu: both inside the plugin window
+    auto snapshot = [&] (const char* fileName)
     {
-        auto owner = gui::createAboutContent ("TWD DLX III", "1.0.0", "Helmut Keller Audio", "https://www.helmutkelleraudio.de/");
-        if (auto* content = owner.get())
-        {
-            auto image = content->createComponentSnapshot (content->getLocalBounds(), true, 2.0f);
-            const auto file = outDir.getChildFile ("gui_about.png");
-            file.deleteFile();
-            juce::FileOutputStream stream (file);
+        // a few message loop rounds so that menus are laid out
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (400);
+        auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 2.0f);
+        const auto file = outDir.getChildFile (fileName);
+        file.deleteFile();
+        juce::FileOutputStream stream (file);
 
-            if (stream.openedOk())
-                juce::PNGImageFormat().writeImageToStream (image, stream);
-        }
-    }
+        if (stream.openedOk())
+            juce::PNGImageFormat().writeImageToStream (image, stream);
+    };
+
+    if (auto* c = editor->findControl ("fm"))
+        if (auto* kp = c->getKeypad())
+            kp->keyPressed (juce::KeyPress (juce::KeyPress::escapeKey));
+
+    editor->showAbout();
+    snapshot ("gui_about.png");
+    editor->showAbout();                                       // closes it again
+
+    editor->showMainMenu();
+    snapshot ("gui_menu.png");
+    juce::PopupMenu::dismissAllActiveMenus();
+    juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
 
     return 0;
 }

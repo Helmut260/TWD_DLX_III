@@ -14,7 +14,7 @@ C++ port of the JSFX *TWD DLX III* by Helmut Keller Audio.
 
 ```
 +------------------------------------------------------------------------------+
-| TWD DLX III | [ preset name       v ] | [Main][Options] |            | [About] |   toolbar
+| TWD DLX III | [ preset name       v ] | [Main][Options] |            | [=] |   toolbar
 +------------------------------------------------------------------------------+
 |  Input | Helmut Keller Audio | Output                                           |   row 1 \  parameter
 |  Pre Amp (Tube 1 ... Q)                                  | Phase Splitter      |   row 2 /  page
@@ -22,19 +22,27 @@ C++ port of the JSFX *TWD DLX III* by Helmut Keller Audio.
 ```
 
 * **Main / Options** switch between the two parameter pages (Options: Power, Speaker Resonance, Speaker Inductance).
-* **About** opens a window with plugin name, version and manufacturer.
+* **Menu button** (three bars): *GUI size 50 % ... 200 %* (preferred numbers 50, 63, 80, 100, 125, 160, 200),
+  *Screenshot (F12)* and *About*. *About* shows plugin name, version, manufacturer and a link to the website in
+  an overlay inside the plugin window (dimmed background, title bar with close button; a click outside, `Esc`
+  or the close button close it).
+* **Screenshot** (`F12` while the plugin window has the keyboard focus, or via the menu): the picture of the
+  plugin window (including an open menu, keypad or About overlay) is taken first; then a small menu asks for
+  *clipboard + file*, *clipboard only*, *file only* or *Cancel*. Files: `Documents\Helmut Keller Audio\TWD DLX III\Screenshots\Twd3_0001.png`,
+  `Twd3_0002.png`, ... (next number = highest number + 1); the size follows the Windows display scaling.
 * **Preset selector**: click to open a menu with the presets from the preset folder, *Load preset file...*,
-  *Save preset as...* and *Open preset folder*. Presets are XML files (`.twd3preset`) in
+  *Save preset* (asks before overwriting an existing file), *Save preset as...* and *Open preset folder*. Presets are XML files (`.twd3preset`) in
   `Documents\Helmut Keller Audio\TWD DLX III\Presets`; the name of the current preset is saved with the project.
 * **Knobs**: drag up/down (or left/right) to change, `Shift` = fine; **mouse wheel** = exactly one parameter step
   per notch; **double click** = default value; **click on the value text** = on-screen number pad (mouse, pen,
   touch; a keyboard works too). It shows a preview of the rounded value; `OK` applies it, `X`, `Esc` or a tap outside
   the pad cancels. Decimal comma and `k` for kHz are understood, the value is rounded to the parameter resolution.
   For *Circuit* a click on the text opens a menu.
-* The window can be resized (fixed aspect ratio); the size is stored in the project.
+* The window size (50 % ... 200 %, fixed aspect ratio) is chosen in the menu (or by the host) and stored in the project.
+* All menus open inside the plugin window and use the same text size as the parameter values.
 * **Master** (LTP Master) is greyed out (and ignores the mouse) unless *Circuit* is *LTP*; its value is kept.
-* *About* and the Explorer window of *Open preset folder* are brought in front of the host window
-  (always-on-top About window; on Windows the Explorer window is raised after it opens).
+* The Explorer window of *Open preset folder* is brought in front of the host window
+  (on Windows it is raised after it opens).
 * Look: near-black 3D style with an amber accent (bevelled panels, glossy knobs, pill switches with a sphere thumb).
   All colours, font sizes and the base size are in `Source/Gui/Theme.h`.
 
@@ -118,11 +126,11 @@ ISO 266 series. The parameter IDs are the keys of saved states (and of future pr
 ```
 Source/
   PluginProcessor.*      JUCE wrapper: parameters (APVTS), mono/stereo handling, state, preset files
-  PluginEditor.*         editor: toolbar, pages, preset menu, About
+  PluginEditor.*         editor: toolbar, pages, preset menu, main menu, About overlay
   Gui/Theme.h            colours, fonts, base size
   Gui/LookAndFeel.h      3D dark look for buttons, menus, text editors
   Gui/WinUtil.*          Windows helper: raise the Explorer window
-  Gui/Widgets.*          ParamControl (knob / switch), GroupBox, ParamPage, PresetSelector, AboutWindow
+  Gui/Widgets.*          ParamControl (knob / switch), GroupBox, ParamPage, PresetSelector, IconButton, AboutOverlay
   dsp/HkCommon.h         iso266, coefficient smoothing, gain          (HK_LIB_TOOLS/SMOOTH/GAIN)
   dsp/HkFilters.h        1st/2nd order filters, state variable filters (HK_LIB_FLT_II/DF/SV)
   dsp/HkAdnl.h           antiderivative antialiased nonlinearity       (HK_LIB_ADNL)

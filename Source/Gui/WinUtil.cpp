@@ -8,6 +8,7 @@
   #define NOMINMAX
  #endif
  #include <windows.h>
+ #include <algorithm>
  #include <cstring>
  #include <string>
 
@@ -75,6 +76,39 @@ namespace
         GlobalFree (h);
         return nullptr;
     }
+}
+
+double getWindowScale (void* nativeHandle)
+{
+    const auto hwnd = static_cast<HWND> (nativeHandle);
+    double scale = 1.0;
+
+    if (hwnd == nullptr)
+        return scale;
+
+    // dpi of the window (Windows 10 and newer)
+    if (HMODULE user32 = GetModuleHandleW (L"user32.dll"))
+        if (auto fn = reinterpret_cast<UINT (WINAPI*) (HWND)> (reinterpret_cast<void*> (GetProcAddress (user32, "GetDpiForWindow"))))
+            if (const UINT dpi = fn (hwnd))
+                scale = (std::max) (scale, (double) dpi / 96.0);
+
+    // the scaling the user chose for the monitor (in percent), also reported to programs that are not DPI aware
+    if (HMODULE shcore = LoadLibraryW (L"shcore.dll"))
+    {
+        using GetScaleFn = HRESULT (WINAPI*) (HMONITOR, int*);
+
+        if (auto fn = reinterpret_cast<GetScaleFn> (reinterpret_cast<void*> (GetProcAddress (shcore, "GetScaleFactorForMonitor"))))
+        {
+            int percent = 0;
+
+            if (SUCCEEDED (fn (MonitorFromWindow (hwnd, MONITOR_DEFAULTTONEAREST), &percent)) && percent > 0)
+                scale = (std::max) (scale, (double) percent / 100.0);
+        }
+
+        FreeLibrary (shcore);
+    }
+
+    return scale;
 }
 
 bool copyImageToClipboard (const unsigned char* bgra, int width, int height, const unsigned char* png, size_t pngSize)
@@ -149,6 +183,7 @@ bool copyImageToClipboard (const unsigned char* bgra, int width, int height, con
 namespace winutil
 {
 bool raiseExplorerWindow (const wchar_t*)   { return false; }
+double getWindowScale (void*)               { return 1.0; }
 bool copyImageToClipboard (const unsigned char*, int, int, const unsigned char*, size_t)   { return false; }
 }
 #endif

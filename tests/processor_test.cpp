@@ -230,24 +230,37 @@ static void testGui (TwdDlxAudioProcessor& proc)
         CHECK (shot.getWidth() >= 838 && shot.getHeight() >= 422, "screenshot size %d x %d", shot.getWidth(), shot.getHeight());
     }
 
-    // limits 50 % ... 200 %, double click on the resize corner = 100 %
+    // limits 50 % ... 200 %, sizes from the menu
     CHECK (again->getConstrainer()->getMinimumWidth() == 419 && again->getConstrainer()->getMaximumWidth() == 1676,
            "size limits: %d ... %d", again->getConstrainer()->getMinimumWidth(), again->getConstrainer()->getMaximumWidth());
     {
-        juce::Component* found = nullptr;
-        for (auto* c : again->getChildren())
-            if (dynamic_cast<juce::ResizableCornerComponent*> (c) != nullptr)
-                found = c;
-        CHECK (found != nullptr, "no resize corner");
-        if (found != nullptr)
-        {
-            const auto pos = found->getLocalBounds().getCentre().toFloat();
-            const juce::MouseEvent e (juce::Desktop::getInstance().getMainMouseSource(), pos, juce::ModifierKeys(),
-                                      1.0f, 0.0f, 0.0f, 0.0f, 0.0f, found, found, juce::Time::getCurrentTime(), pos,
-                                      juce::Time::getCurrentTime(), 2, false);
-            found->mouseDoubleClick (e);
-            CHECK (again->getWidth() == 838 && again->getHeight() == 422, "double click: %d x %d", again->getWidth(), again->getHeight());
-        }
+        auto* e = dynamic_cast<TwdDlxEditor*> (again.get());
+        e->setGuiSize (63);
+        CHECK (e->getWidth() == 528 && e->getHeight() == 266, "63 %%: %d x %d", e->getWidth(), e->getHeight());
+        CHECK (e->getGuiSize() == 63, "getGuiSize %d", e->getGuiSize());
+        e->setGuiSize (100);
+        CHECK (e->getWidth() == 838 && e->getHeight() == 422, "100 %%: %d x %d", e->getWidth(), e->getHeight());
+
+        // menus are children of the (scaled) content: the choice menu of the Circuit knob stays inside the window
+        for (int percent : { 100, 50, 160 })
+            if (auto* circuit = e->findControl ("mode"))
+            {
+                e->setGuiSize (percent);
+                circuit->showChoiceMenu();
+                auto* menuWindow = juce::Component::getCurrentlyModalComponent (0);
+                CHECK (menuWindow != nullptr, "choice menu did not open at %d %%", percent);
+                if (menuWindow != nullptr)
+                    CHECK (juce::Rectangle<int> (0, 0, 838, 422).contains (menuWindow->getBounds()), "choice menu outside the window at %d %%: %s",
+                           percent, menuWindow->getBounds().toString().toRawUTF8());
+                juce::PopupMenu::dismissAllActiveMenus();
+            }
+        e->setGuiSize (100);
+
+        // About overlay: opens in the middle of the window, a second call closes it
+        e->showAbout();
+        CHECK (e->isAboutOpen(), "About did not open");
+        e->showAbout();
+        CHECK (! e->isAboutOpen(), "About did not close");
     }
     again.reset();
     proc.apvts.state.removeProperty ("uiWidth", nullptr);
